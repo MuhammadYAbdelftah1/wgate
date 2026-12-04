@@ -77,8 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && wgate_csrf_ok() && !empty($_FILES['
             $report[] = [0, 'error', 'أعمدة الملف غير مطابقة للقالب. حمّل القالب الجاهز واملأه.'];
         } else {
             $rowNo = 1;
-            $insProp = $pdo->prepare("INSERT INTO properties (title_ar, description_ar, property_type_id, area_id, area_sqm, rooms, bathrooms, floor_no, finishing, owner_user_id, status)
-                                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')");
+            $insProp = $pdo->prepare("INSERT INTO properties (property_code, title_ar, description_ar, property_type_id, area_id, area_sqm, rooms, bathrooms, floor_no, finishing, owner_user_id, status)
+                                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')");
             $insList = $pdo->prepare("INSERT INTO listings (listing_code, property_id, publisher_user_id, deal_type, price, title_ar, description_ar, status, contact_phone)
                                       VALUES ('TMP', ?, ?, ?, ?, ?, ?, 'draft', ?)");
             while (($row = fgetcsv($fh)) !== false) {
@@ -93,7 +93,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && wgate_csrf_ok() && !empty($_FILES['
                 if ($title === '')                  { $report[] = [$rowNo, 'error', 'العنوان فاضي.']; continue; }
                 $finVal = $finMap[$fin] ?? 'unknown';
 
-                $insProp->execute([$title, $desc, $typeMap[$type], $areaMap[$area],
+                $propCode = 'PR-' . strtoupper(bin2hex(random_bytes(4)));
+                $insProp->execute([$propCode, $title, $desc, $typeMap[$type], $areaMap[$area],
                                    is_numeric($sqm) ? (float)$sqm : 0,
                                    (int)$rooms, (int)$baths, (int)$floor, $finVal, $uid]);
                 $propId = (int)$pdo->lastInsertId();
