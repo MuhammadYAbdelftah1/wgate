@@ -1,0 +1,36 @@
+WGATE — خطوات الرفع على Hostinger
+الدومين: https://wgate-eg.com/
+
+========================================
+1) phpMyAdmin — Import SQL
+========================================
+hPanel → Databases → phpMyAdmin → اختار القاعدة: u812099672_re
+
+Import بالترتيب:
+  أ) sql/schema.sql
+  ب) sql/seed_areas.sql
+
+لو Import فشل بسبب حجم الملف: ارفعهم واحد واحد، أو نفّذ من تبويب SQL.
+
+========================================
+2) File Manager — رفع الملفات
+========================================
+ارفع محتويات مجلد wgate/ إلى: public_html/
+
+مهم:
+- ارفع config.hostinger.php باسم config.local.php على السيرفر
+- لا ترفع config.local.php بتاع XAMPP (اللي فيه root)
+- صلاحية كتابة على: assets/uploads (755 أو 775)
+
+========================================
+3) بعد الرفع
+========================================
+1. افتح: https://wgate-eg.com/install.php
+   (لو عملت Import للـ SQL يدوي، ممكن تتخطى install وتعمل أدمن من phpMyAdmin)
+2. احذف install.php فورًا
+3. دخول الأدمن وغيّر الباسورد
+4. فعّل SSL من hPanel لو مش شغال
+
+حساب أدمن افتراضي بعد seed/install:
+  email: admin@wgate.eg
+  (لو استخدمت install.php هتحط باسورد جديد هناك)

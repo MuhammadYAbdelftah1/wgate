@@ -1,0 +1,15 @@
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # If project is in a subdirectory, set RewriteBase accordingly, e.g. /wgate/
+  # RewriteBase /
+</IfModule>
+
+# Protect sensitive files
+<FilesMatch "^(config\.php|install\.php)$">
+  # install.php should be deleted after setup; config stays server-side
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>

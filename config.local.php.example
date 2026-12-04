@@ -1,0 +1,22 @@
+<?php
+/**
+ * Copy to config.local.php and fill values.
+ * Local XAMPP example vs Hostinger example below.
+ */
+declare(strict_types=1);
+
+// --- Local XAMPP ---
+// define('WGATE_URL', '/wgate');
+// define('DB_HOST', '127.0.0.1');
+// define('DB_NAME', 'wgate');
+// define('DB_USER', 'root');
+// define('DB_PASS', '');
+// define('WGATE_ENV', 'local');
+
+// --- Hostinger ---
+define('WGATE_URL', ''); // or '/subdir'
+define('DB_HOST', 'localhost');
+define('DB_NAME', 'uXXXXXX_wgate');
+define('DB_USER', 'uXXXXXX_wgate');
+define('DB_PASS', 'YOUR_DB_PASSWORD');
+define('WGATE_ENV', 'production');

@@ -1,0 +1,184 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/includes/bootstrap.php';
+
+$pageTitle = t('results');
+$lang = current_lang();
+$deal = $_GET['deal'] ?? '';
+$type = (int)($_GET['type'] ?? 0);
+$area = (int)($_GET['area'] ?? 0);
+$featuredOnly = !empty($_GET['featured']);
+$view = ($_GET['view'] ?? 'list') === 'map' ? 'map' : 'list';
+$q = trim($_GET['q'] ?? '');
+
+$types = [];
+$areas = [];
+$rows = [];
+
+try {
+    $pdo = db();
+    $types = $pdo->query('SELECT id, name_ar, name_en FROM property_types WHERE is_active=1 ORDER BY sort_order')->fetchAll();
+    $areas = $pdo->query("SELECT id, name_ar, name_en FROM areas WHERE is_active=1 ORDER BY kind, sort_order")->fetchAll();
+
+    $sql = "SELECT l.*, p.rooms, p.bathrooms, p.area_sqm, p.lat, p.lng,
+                   a.name_ar AS area_ar, a.name_en AS area_en,
+                   t.name_ar AS type_ar, t.name_en AS type_en,
+                   (SELECT file_path FROM listing_media m WHERE m.listing_id=l.id ORDER BY is_cover DESC, sort_order LIMIT 1) AS cover
+            FROM listings l
+            JOIN properties p ON p.id = l.property_id
+            LEFT JOIN areas a ON a.id = p.area_id
+            JOIN property_types t ON t.id = p.property_type_id
+            WHERE l.status='published'";
+    $params = [];
+    if ($deal === 'sale' || $deal === 'rent') {
+        $sql .= ' AND l.deal_type = ?';
+        $params[] = $deal;
+    }
+    if ($type > 0) {
+        $sql .= ' AND p.property_type_id = ?';
+        $params[] = $type;
+    }
+    if ($area > 0) {
+        $sql .= ' AND p.area_id = ?';
+        $params[] = $area;
+    }
+    if ($featuredOnly) {
+        $sql .= ' AND l.is_featured = 1';
+    }
+    if ($q !== '') {
+        $sql .= ' AND (l.title_ar LIKE ? OR l.title_en LIKE ? OR l.description_ar LIKE ?)';
+        $like = '%' . $q . '%';
+        $params[] = $like;
+        $params[] = $like;
+        $params[] = $like;
+    }
+    $sql .= ' ORDER BY l.is_featured DESC, l.published_at DESC LIMIT 60';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll();
+} catch (Throwable $e) {
+}
+
+require __DIR__ . '/includes/header.php';
+?>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal">
+      <div>
+        <div class="eyebrow"><?= e(t('search')) ?></div>
+        <h1 class="display"><?= e(t('results')) ?></h1>
+      </div>
+      <div class="chip-cloud">
+        <a class="chip <?= $view==='list'?'active':'' ?>" href="<?= e(url('/listings.php?' . http_build_query(array_merge($_GET, ['view'=>'list'])))) ?>"><?= e(t('view_list')) ?></a>
+        <a class="chip <?= $view==='map'?'active':'' ?>" href="<?= e(url('/listings.php?' . http_build_query(array_merge($_GET, ['view'=>'map'])))) ?>"><?= e(t('view_map')) ?></a>
+        <span class="muted"><?= count($rows) ?> <?= e(t('results')) ?></span>
+      </div>
+    </div>
+
+    <form class="filters-bar reveal" method="get">
+      <input type="hidden" name="view" value="<?= e($view) ?>">
+      <input class="input" type="search" name="q" placeholder="<?= e(t('search')) ?>" value="<?= e($q) ?>">
+      <select class="select" name="area">
+        <option value=""><?= e(t('location')) ?> — <?= e(t('any')) ?></option>
+        <?php foreach ($areas as $a): ?>
+          <option value="<?= (int)$a['id'] ?>" <?= $area === (int)$a['id'] ? 'selected' : '' ?>>
+            <?= e($lang === 'en' ? $a['name_en'] : $a['name_ar']) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+      <select class="select" name="type">
+        <option value=""><?= e(t('type')) ?> — <?= e(t('any')) ?></option>
+        <?php foreach ($types as $t): ?>
+          <option value="<?= (int)$t['id'] ?>" <?= $type === (int)$t['id'] ? 'selected' : '' ?>>
+            <?= e($lang === 'en' ? $t['name_en'] : $t['name_ar']) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+      <select class="select" name="deal">
+        <option value=""><?= e(t('any')) ?></option>
+        <option value="sale" <?= $deal === 'sale' ? 'selected' : '' ?>><?= e(t('sale')) ?></option>
+        <option value="rent" <?= $deal === 'rent' ? 'selected' : '' ?>><?= e(t('rent')) ?></option>
+      </select>
+      <label class="chip" style="justify-content:center">
+        <input type="checkbox" name="featured" value="1" <?= $featuredOnly ? 'checked' : '' ?>> <?= e(t('featured')) ?>
+      </label>
+      <button class="btn btn-primary" type="submit"><?= e(t('filters')) ?></button>
+    </form>
+
+    <?php render_banners('search_top'); ?>
+<?php if (!$rows): ?>
+      <p class="muted reveal"><?= e(t('no_results')) ?></p>
+    <?php elseif ($view === 'map'): ?>
+      <?php
+        $mapPoints = array_values(array_filter($rows, static fn($r) => !empty($r['lat']) && !empty($r['lng'])));
+        $centerLat = $mapPoints ? array_sum(array_map(static fn($r) => (float)$r['lat'], $mapPoints)) / count($mapPoints) : 30.587;
+        $centerLng = $mapPoints ? array_sum(array_map(static fn($r) => (float)$r['lng'], $mapPoints)) / count($mapPoints) : 31.502;
+      ?>
+      <div class="map-results reveal">
+        <iframe
+          title="results-map"
+          width="100%"
+          height="420"
+          style="border:0;border-radius:6px"
+          loading="lazy"
+          src="https://maps.google.com/maps?q=<?= e((string)$centerLat) ?>,<?= e((string)$centerLng) ?>&z=13&output=embed">
+        </iframe>
+        <div class="grid-3" style="margin-top:20px">
+          <?php foreach ($rows as $row): ?>
+            <a class="property-card" href="<?= e(url('/listing.php?id=' . $row['id'])) ?>">
+              <div class="body">
+                <h3><?= e($lang === 'en' && $row['title_en'] ? $row['title_en'] : $row['title_ar']) ?></h3>
+                          <div class="chips">
+            <?php $typeLabel = $lang === 'ar' ? ($row['type_ar'] ?? '') : ($row['type_en'] ?? ''); ?>
+            <?php if ($typeLabel !== ''): ?><span class="chip"><?= e($typeLabel) ?></span><?php endif; ?>
+                        <?php $areaLabel = area_name($row, $lang); ?>
+            <?php if ($areaLabel !== ''): ?><span class="chip"><?= e($areaLabel) ?></span><?php endif; ?>
+            <?php if (!empty($row['is_featured'])): ?><span class="chip chip-gold">مميز</span><?php endif; ?>
+          </div>
+                <div class="price"><?= e(format_price($row['price'])) ?></div>
+                <?php if (!empty($row['lat'])): ?>
+                  <div class="muted"><?= e((string)$row['lat']) ?>, <?= e((string)$row['lng']) ?></div>
+                <?php endif; ?>
+              </div>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    <?php else: ?>
+      <div class="grid-3">
+        <?php foreach ($rows as $i => $row): ?>
+          <a class="property-card reveal" href="<?= e(url('/listing.php?id=' . $row['id'])) ?>">
+            <div class="thumb">
+              <?php if (!empty($row['cover'])): ?>
+                <img src="<?= e(UPLOAD_URL . '/' . $row['cover']) ?>" alt="">
+              <?php endif; ?>
+              <span class="badge"><?= e(deal_label($row['deal_type'])) ?></span>
+            </div>
+            <div class="body">
+              <h3><?= e($lang === 'en' && $row['title_en'] ? $row['title_en'] : $row['title_ar']) ?></h3>
+                      <div class="chips">
+          <?php $typeLabel = $lang === 'ar' ? ($row['type_ar'] ?? '') : ($row['type_en'] ?? ''); ?>
+          <?php if ($typeLabel !== ''): ?><span class="chip"><?= e($typeLabel) ?></span><?php endif; ?>
+                  <?php $areaLabel = area_name($row, $lang); ?>
+        <?php if ($areaLabel !== ''): ?><span class="chip"><?= e($areaLabel) ?></span><?php endif; ?>
+          <?php if (!empty($row['is_featured'])): ?><span class="chip chip-gold">مميز</span><?php endif; ?>
+        </div>
+              <div class="meta">
+                <?php if ($row['rooms']): ?><span><?= (int)$row['rooms'] ?> <?= e(t('rooms')) ?></span><?php endif; ?>
+                <?php if ($row['area_sqm']): ?><span><?= (int)$row['area_sqm'] ?> <?= e(t('area_sqm')) ?></span><?php endif; ?>
+              </div>
+              <div class="card-foot">
+                <span class="price"><?= e(format_price($row['price'])) ?></span>
+                <span><?= e(t('details')) ?></span>
+              </div>
+            </div>
+          </a>
+              <?php if ($i === 2): ?><div class="grid-banner-slot"><?php render_banners('search_inline'); ?></div><?php endif; ?>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </div>
+</section>
+
+<?php require __DIR__ . '/includes/footer.php'; ?>
