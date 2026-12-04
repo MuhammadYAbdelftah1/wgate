@@ -48,7 +48,7 @@ $reset = null; // password_resets row when the token is valid
 
 if ($pdo instanceof PDO && preg_match('/^[a-f0-9]{64}$/', $token)) {
     $stmt = $pdo->prepare(
-        'SELECT id, user_id, expires_at, used_at
+        'SELECT id, user_id, expires_at, used_at, (expires_at >= NOW()) AS is_valid
            FROM password_resets
           WHERE token_hash = ?
           LIMIT 1'
@@ -56,7 +56,7 @@ if ($pdo instanceof PDO && preg_match('/^[a-f0-9]{64}$/', $token)) {
     $stmt->execute([hash('sha256', $token)]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if ($row && $row['used_at'] === null && strtotime($row['expires_at']) >= time()) {
+    if ($row && $row['used_at'] === null && !empty($row['is_valid'])) {
         $reset = $row;
     }
 }
