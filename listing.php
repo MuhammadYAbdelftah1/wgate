@@ -216,11 +216,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'toggl
 /* Gallery                                                             */
 /* ------------------------------------------------------------------ */
 $m = $pdo->prepare(
-    "SELECT * FROM listing_media WHERE listing_id = ? ORDER BY is_cover DESC, sort ASC, id ASC"
+    "SELECT * FROM listing_media WHERE listing_id = ? ORDER BY is_cover DESC, sort_order ASC, id ASC"
 );
 $m->execute([$listing['id']]);
 $media = $m->fetchAll(PDO::FETCH_ASSOC) ?: [];
-$coverUrl = $media ? media_url((string) $media[0]['path']) : '';
+$coverUrl = $media ? media_url((string) $media[0]['file_path']) : '';
 
 /* ------------------------------------------------------------------ */
 /* Type category (home / land / commercial) for adaptive specs         */
@@ -392,8 +392,8 @@ $simSql =
             p2.area_sqm, p2.rooms, p2.bathrooms,
             pt2.name_ar AS type_name_ar, pt2.name_en AS type_name_en,
             ar2.name_ar AS area_name_ar, ar2.name_en AS area_name_en,
-            (SELECT path FROM listing_media WHERE listing_id = l2.id
-              ORDER BY is_cover DESC, sort ASC LIMIT 1) AS cover_path
+            (SELECT file_path FROM listing_media WHERE listing_id = l2.id
+              ORDER BY is_cover DESC, sort_order ASC LIMIT 1) AS cover_path
        FROM listings l2
        JOIN properties p2 ON p2.id = l2.property_id
        LEFT JOIN property_types pt2 ON pt2.id = p2.property_type_id
@@ -470,8 +470,8 @@ require __DIR__ . '/includes/header.php';
                     <div class="wg-gallery-thumbs">
                         <?php foreach ($media as $i => $mm): ?>
                             <button type="button" class="wg-thumb<?= $i === 0 ? ' is-active' : '' ?>"
-                                    data-full="<?= e(media_url((string) $mm['path'])) ?>">
-                                <img src="<?= e(media_url((string) $mm['path'])) ?>" alt="">
+                                    data-full="<?= e(media_url((string) $mm['file_path'])) ?>">
+                                <img src="<?= e(media_url((string) $mm['file_path'])) ?>" alt="">
                             </button>
                         <?php endforeach; ?>
                     </div>
