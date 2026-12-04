@@ -362,8 +362,8 @@ $alsoListed = $o->fetchAll(PDO::FETCH_ASSOC) ?: [];
 $historyRows = [];
 try {
     $h = $pdo->prepare(
-        "SELECT old_price, new_price, changed_at AS ts, 'price' AS kind
-           FROM price_history WHERE listing_id = ?"
+        "SELECT price AS new_price, recorded_at AS ts, 'price' AS kind
+           FROM price_history WHERE listing_id = ? ORDER BY recorded_at DESC"
     );
     $h->execute([$listing['id']]);
     $historyRows = array_merge($historyRows, $h->fetchAll(PDO::FETCH_ASSOC) ?: []);
@@ -508,7 +508,7 @@ require __DIR__ . '/includes/header.php';
 
             <!-- 5. Price analysis -->
             <section class="wg-card wg-analysis">
-                <h2><?= e(L('تحليل السعر', 'Price Analysis')) ?></h2>
+                <h2 id="price-analysis"><?= e(L('تحليل السعر', 'Price Analysis')) ?></h2>
                 <?php if ($analysis): ?>
                     <span class="wg-badge <?= e($analysis['badge_class']) ?>"><?= e($analysis['badge']) ?></span>
                     <p class="wg-analysis-range">

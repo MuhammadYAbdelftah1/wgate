@@ -11,8 +11,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
     try {
-        $stmt = db()->prepare('SELECT * FROM users WHERE email = ? LIMIT 1');
-        $stmt->execute([$email]);
+        $stmt = db()->prepare('SELECT * FROM users WHERE email = ? OR phone = ? LIMIT 1');
+        $stmt->execute([$email, $email]);
         $user = $stmt->fetch();
         if ($user && $user['status'] === 'active' && password_verify($password, $user['password_hash'])) {
             unset($user['password_hash']);
@@ -48,16 +48,23 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="auth-wrap">
   <div style="width:min(100%,920px);display:grid;gap:16px;grid-template-columns:1fr 1.1fr;align-items:start">
-    <form class="auth-card reveal" method="post" id="loginForm" style="width:100%;max-width:none">
+            <?php if (!empty($_SESSION['flash_success'])): ?>
+            <div class="alert alert-success"><?= e($_SESSION['flash_success']); unset($_SESSION['flash_success']); ?></div>
+        <?php endif; ?>
+        <form class="auth-card reveal" method="post" id="loginForm" style="width:100%;max-width:none">
       <h1><?= e(t('login_title')) ?></h1>
       <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
       <div class="field">
-        <label><?= e(t('email')) ?></label>
-        <input class="input" type="email" name="email" id="loginEmail" required>
+        <label><?= e(current_lang() === 'ar' ? 'البريد الإلكتروني أو رقم الهاتف' : 'Email or phone') ?></label>
+        <input class="input" type="text" name="email" id="loginEmail" required>
       </div>
       <div class="field">
         <label><?= e(t('password')) ?></label>
         <input class="input" type="password" name="password" id="loginPassword" required>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <a href="forgot-password.php"><?= e(current_lang() === 'ar' ? 'نسيت كلمة السر؟' : 'Forgot your password?') ?></a>
+        <a class="btn" href="google.php">Google</a>
       </div>
       <button class="btn btn-primary" type="submit"><?= e(t('nav_login')) ?></button>
       <p class="muted"><?= e(t('no_account')) ?> <a href="<?= e(url('/auth/register.php')) ?>"><?= e(t('nav_register')) ?></a></p>

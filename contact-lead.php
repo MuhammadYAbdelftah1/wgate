@@ -29,7 +29,7 @@ if ($listingId <= 0 || $name === '' || $phone === '') {
 
 /* Load listing + property for the message and the lead's broker. */
 $stmt = $pdo->prepare(
-    "SELECT l.id, l.listing_code, l.price, l.deal_type, l.publisher_user_id,
+    "SELECT l.id, l.property_id, l.listing_code, l.price, l.deal_type, l.publisher_user_id,
             l.title_ar, l.title_en, p.title_ar AS p_title_ar, p.title_en AS p_title_en
        FROM listings l
        JOIN properties p ON p.id = l.property_id
@@ -52,11 +52,12 @@ if ($message === '') {
 /* Log the lead. broker_user_id = the listing's publisher. */
 try {
     $ins = $pdo->prepare(
-        "INSERT INTO leads (listing_id, broker_user_id, name, phone, message, created_at)
-         VALUES (?, ?, ?, ?, ?, NOW())"
+        "INSERT INTO leads (listing_id, property_id, broker_user_id, visitor_name, visitor_phone, message, source, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'listing', NOW())"
     );
     $ins->execute([
         $listingId,
+        !empty($listing['property_id']) ? (int) $listing['property_id'] : null,
         !empty($listing['publisher_user_id']) ? (int) $listing['publisher_user_id'] : null,
         $name,
         $phone,

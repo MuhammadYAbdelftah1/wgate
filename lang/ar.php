@@ -169,6 +169,7 @@ return [
     'staff_role' => 'دور الطاقم',
     'after_area_add_unit' => 'بعد حفظ المنطقة تقدر تضيف وحداتها مباشرة من غير ما تعيد الخطوات',
     'admin_reports' => 'البلاغات',
+        'admin_leads' => 'طلبات التواصل',
     'admin_banners' => 'البانرات',
     'admin_stats' => 'الإحصائيات',
     'approve' => 'قبول',

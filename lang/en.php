@@ -169,6 +169,7 @@ return [
     'staff_role' => 'Staff role',
     'after_area_add_unit' => 'After saving an area, add its units right away — no repeated steps',
     'admin_reports' => 'Reports',
+        'admin_leads' => 'Contact requests',
     'admin_banners' => 'Banners',
     'admin_stats' => 'Stats',
     'approve' => 'Approve',
