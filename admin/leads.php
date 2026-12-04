@@ -19,7 +19,7 @@ if (($user['role'] ?? '') !== 'admin') {
 }
 
 $st = $pdo->query(
-    "SELECT ld.id, ld.name, ld.phone, ld.message, ld.created_at,
+    "SELECT ld.id, ld.visitor_name AS name, ld.visitor_phone AS phone, ld.message, ld.created_at,
             l.id AS listing_id, l.listing_code, p.title_ar,
             u.name AS broker_name, u.company_name AS broker_company
      FROM leads ld

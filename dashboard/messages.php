@@ -19,7 +19,7 @@ if (!in_array($user['role'] ?? '', ['owner', 'marketer', 'office', 'developer'],
 }
 
 $st = $pdo->prepare(
-    "SELECT ld.id, ld.name, ld.phone, ld.message, ld.created_at,
+    "SELECT ld.id, ld.visitor_name AS name, ld.visitor_phone AS phone, ld.message, ld.created_at,
             l.id AS listing_id, l.listing_code, p.title_ar
      FROM leads ld
      JOIN listings l ON l.id = ld.listing_id
