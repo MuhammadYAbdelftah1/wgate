@@ -14,6 +14,12 @@ function csrf_field(): string
     return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
 }
 
+function csrf_check(): bool
+{
+    $token = $_POST['csrf_token'] ?? ($_POST['_csrf'] ?? '');
+    return is_string($token) && $token !== '' && !empty($_SESSION['_csrf']) && hash_equals($_SESSION['_csrf'], $token);
+}
+
 function verify_csrf(): void
 {
     $token = $_POST['_csrf'] ?? '';
