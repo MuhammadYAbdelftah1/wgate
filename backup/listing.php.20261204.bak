@@ -1,0 +1,321 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/includes/bootstrap.php';
+
+$id = (int)($_GET['id'] ?? 0);
+$lang = current_lang();
+$row = null;
+$media = [];
+$history = [];
+$statusLog = [];
+$otherListings = [];
+$similar = [];
+$compCount = 0;
+$compAvg = null;
+$compMin = null;
+$compMax = null;
+$myPpm = null;
+try {
+    $pdo = db();
+    $stmt = $pdo->prepare("SELECT l.id, l.publisher_user_id, l.listing_code, l.deal_type, l.price, l.currency, l.status AS listing_status, l.title_ar, l.title_en, l.description_ar, l.description_en, l.is_featured, l.views_count, l.contact_phone, l.contact_whatsapp, l.published_at, l.expires_at, p.id AS property_id, p.property_code, p.rooms, p.bathrooms, p.area_sqm, p.floor_no, p.has_elevator, p.finishing, p.reception_pieces, p.frontage_m, p.is_furnished, p.area_id, p.property_type_id, p.lat, p.lng, a.name_ar AS area_ar, a.name_en AS area_en, t.name_ar AS type_ar, t.name_en AS type_en, u.name AS publisher_name, u.phone AS publisher_phone, u.company_name AS publisher_company, u.status AS publisher_status FROM listings l JOIN properties p ON p.id = l.property_id LEFT JOIN areas a ON a.id = p.area_id JOIN property_types t ON t.id = p.property_type_id JOIN users u ON u.id = l.publisher_user_id WHERE l.id = ? LIMIT 1");
+    $stmt->execute([$id]);
+    $row = $stmt->fetch();
+    if ($row && $row['listing_status'] === 'published') {
+        $pdo->prepare('UPDATE listings SET views_count = views_count + 1 WHERE id = ?')->execute([$id]);
+    }
+    if ($row) {
+        $m = $pdo->prepare('SELECT * FROM listing_media WHERE listing_id = ? ORDER BY is_cover DESC, sort_order');
+        $m->execute([$id]);
+        $media = $m->fetchAll();
+        $h = $pdo->prepare('SELECT price, deal_type, recorded_at, note FROM price_history WHERE property_id = ? ORDER BY recorded_at DESC LIMIT 10');
+        $h->execute([(int)$row['property_id']]);
+        $history = $h->fetchAll();
+        $s = $pdo->prepare('SELECT old_status, new_status, changed_by, note, created_at FROM listing_status_log WHERE listing_id = ? ORDER BY created_at DESC LIMIT 10');
+        $s->execute([$id]);
+        $statusLog = $s->fetchAll();
+        $o = $pdo->prepare("SELECT l.id, l.listing_code, l.deal_type, l.price, l.publisher_user_id, u.name AS publisher_name, (SELECT file_path FROM listing_media m WHERE m.listing_id=l.id ORDER BY is_cover DESC, sort_order LIMIT 1) AS cover FROM listings l JOIN users u ON u.id=l.publisher_user_id WHERE l.property_id = ? AND l.id <> ? AND l.status='published' ORDER BY l.price ASC");
+        $o->execute([(int)$row['property_id'], $id]);
+        $otherListings = $o->fetchAll();
+        if ((float)$row['price'] > 0 && (float)$row['area_sqm'] > 0) {
+            $myPpm = (float)$row['price'] / (float)$row['area_sqm'];
+            if (!empty($row['area_id']) && !empty($row['property_type_id'])) {
+                $c = $pdo->prepare("SELECT l.price/p.area_sqm AS ppm FROM listings l JOIN properties p ON p.id=l.property_id WHERE l.status='published' AND l.is_featured=0 AND l.price>0 AND p.area_sqm>0 AND p.area_id=? AND p.property_type_id=? AND l.deal_type=? AND l.id<>?");
+                $c->execute([(int)$row['area_id'], (int)$row['property_type_id'], $row['deal_type'], $id]);
+                $ppms = $c->fetchAll(PDO::FETCH_COLUMN);
+                $compCount = count($ppms);
+                if ($compCount >= 2) {
+                    $compAvg = array_sum($ppms) / $compCount;
+                    $compMin = min($ppms);
+                    $compMax = max($ppms);
+                }
+            }
+        }
+        $sm = $pdo->prepare("SELECT l.*, p.rooms, p.bathrooms, p.area_sqm, p.floor_no, p.finishing, p.reception_pieces, a.name_ar AS area_ar, a.name_en AS area_en, t.name_ar AS type_ar, t.name_en AS type_en, (SELECT file_path FROM listing_media m WHERE m.listing_id=l.id ORDER BY is_cover DESC, sort_order LIMIT 1) AS cover FROM listings l JOIN properties p ON p.id=l.property_id LEFT JOIN areas a ON a.id=p.area_id LEFT JOIN property_types t ON t.id=p.property_type_id WHERE l.status='published' AND l.id<>? ORDER BY (p.area_id = ?) DESC, (p.property_type_id = ?) DESC, l.published_at DESC LIMIT 6");
+        $sm->execute([$id, (int)$row['area_id'], (int)$row['property_type_id']]);
+        $similar = $sm->fetchAll();
+    }
+} catch (Throwable $e) {
+}
+if (!$row || ($row['listing_status'] !== 'published' && (!auth_user() || auth_user()['role'] !== 'admin'))) {
+    flash('error', t('no_results'));
+    redirect('/listings.php');
+}
+$pageTitle = $lang === 'en' && $row['title_en'] ? $row['title_en'] : $row['title_ar'];
+$phone = $row['contact_phone'] ?: $row['publisher_phone'];
+$wa = $row['contact_whatsapp'] ?: $phone;
+$typeEn = strtolower((string)($row['type_en'] ?? ''));
+$isLand = str_contains($typeEn, 'land');
+$isCommercial = str_contains($typeEn, 'shop') || str_contains($typeEn, 'office');
+$isHome = !$isLand && !$isCommercial;
+$fin = (string)($row['finishing'] ?? '');
+$showFin = in_array($fin, ['semi', 'standard', 'lux', 'full'], true);
+$pubAgo = '';
+if (!empty($row['published_at'])) {
+    $days = (int)floor((time() - strtotime((string)$row['published_at'])) / 86400);
+    if ($days <= 0) { $pubAgo = $lang === 'ar' ? 'اليوم' : 'Today'; }
+    elseif ($days === 1) { $pubAgo = $lang === 'ar' ? 'يوم واحد' : '1 day'; }
+    else { $pubAgo = $lang === 'ar' ? ($days . ' يوم') : ($days . ' days'); }
+}
+$absUrl = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'wgate-eg.com') . '/listing.php?id=' . $id;
+$waUrl = $wa !== '' ? 'https://wa.me/' . preg_replace('/\D+/', '', (string)$wa) : '';
+$mapUrl = (!empty($row['lat']) && !empty($row['lng'])) ? 'https://maps.google.com/maps?q=' . $row['lat'] . ',' . $row['lng'] . '&z=15&output=embed' : '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['favorite'])) {
+    require_post_csrf();
+    require_login();
+    $uid = (int)auth_user()['id'];
+    try {
+        $pdo->prepare('INSERT IGNORE INTO favorites (user_id, listing_id) VALUES (?, ?)')->execute([$uid, $id]);
+        flash('success', t('add_favorite'));
+    } catch (Throwable $e) {
+    }
+    redirect('/listing.php?id=' . $id);
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['report'])) {
+    require_post_csrf();
+    try {
+        $pdo->prepare('INSERT INTO reports (listing_id, property_id, reporter_user_id, report_type, message) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$id, (int)$row['property_id'], auth_user()['id'] ?? null, $_POST['report_type'] ?? 'other', trim($_POST['message'] ?? '')]);
+        flash('success', $lang === 'ar' ? 'تم ارسال البلاغ' : 'Report submitted');
+    } catch (Throwable $e) {
+        flash('error', $lang === 'ar' ? 'تعذر ارسال البلاغ' : 'Could not submit report');
+    }
+    redirect('/listing.php?id=' . $id);
+}
+if (isset($_POST['contact_unit'])) {
+    require_post_csrf();
+    $vn = trim((string)($_POST['visitor_name'] ?? ''));
+    $vp = trim((string)($_POST['visitor_phone'] ?? ''));
+    if ($vn !== '' && $vp !== '') {
+        db()->prepare("INSERT INTO leads (listing_id, property_id, broker_user_id, visitor_name, visitor_phone, message, source) VALUES (?, ?, ?, ?, ?, NULL, 'property')")->execute([(int)$row['id'], (int)$row['property_id'], (int)$row['publisher_user_id'], $vn, $vp]);
+        $title = $lang === 'en' && !empty($row['title_en']) ? $row['title_en'] : $row['title_ar'];
+        $msg = 'مرحباً، أنا ' . $vn . ' (' . $vp . ')، أريد التواصل بخصوص هذه الوحدة: ' . $title . ' (' . $row['listing_code'] . ') — السعر: ' . format_price($row['price']) . ' — الرابط: ' . $absUrl;
+        header('Location: https://wa.me/201129151156?text=' . rawurlencode($msg));
+        exit;
+    }
+    redirect('/listing.php?id=' . (int)$row['id']);
+}
+require __DIR__ . '/includes/header.php';
+?>
+<section class="section">
+  <div class="container">
+    <nav class="muted" style="margin-bottom:12px">
+      <a href="<?= e(url('/')) ?>"><?= e(t('home')) ?></a> / <a href="<?= e(url('/listings.php')) ?>"><?= e(t('results')) ?></a> / <?= e($lang === 'en' ? $row['type_en'] : $row['type_ar']) ?> / <?= e($pageTitle) ?>
+    </nav>
+    <div class="detail-grid">
+    <div class="reveal">
+      <div class="gallery">
+        <div class="gallery-main" id="galleryMain" style="position:relative">
+          <?php if ($media): ?>
+          <img src="<?= e(listing_cover_url($media[0]['file_path'])) ?>" alt="" id="galleryMainImg">
+          <span class="badge" style="position:absolute;top:12px;inset-inline-start:12px;"><?= e(sprintf(t('photos_count'), count($media))) ?></span>
+          <?php else: ?>
+          <div style="height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--emerald-light),var(--gold));color:#fff;font-weight:700">لا توجد صور بعد</div>
+          <?php endif; ?>
+        </div>
+        <?php if (count($media) > 1): $strip = array_slice($media, 1); ?>
+        <div class="gallery-marquee" id="galleryMarquee" dir="ltr">
+          <div class="gallery-marquee-track">
+            <?php for ($rep = 0; $rep < 2; $rep++): foreach ($strip as $m): ?>
+            <button type="button" class="gallery-thumb" data-src="<?= e(listing_cover_url($m['file_path'])) ?>">
+              <img src="<?= e(listing_cover_url($m['file_path'])) ?>" alt="">
+            </button>
+            <?php endforeach; endfor; ?>
+          </div>
+        </div>
+        <?php endif; ?>
+      </div>
+      <?php render_banners('listing_detail'); ?>
+      <div style="margin-top:24px">
+        <div class="eyebrow"><?= e($lang === 'en' ? $row['type_en'] : $row['type_ar']) ?> · <?= e(deal_label($row['deal_type'])) ?></div>
+        <h1 class="display" style="color:var(--forest);margin:8px 0 12px"><?= e($pageTitle) ?></h1>
+        <p class="muted"><?= e($lang === 'en' ? ($row['area_en'] ?: $row['area_ar']) : $row['area_ar']) ?></p>
+        <div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:12px 0">
+          <span class="price" style="font-size:1.8rem"><?= e(format_price($row['price'])) ?></span>
+          <?php if ($myPpm !== null): ?><span class="muted"><?= e(number_format($myPpm)) ?> <?= e($lang === 'ar' ? 'ج.م / م²' : 'EGP / m2') ?></span><?php endif; ?>
+          <span class="badge"><?= e(deal_label($row['deal_type'])) ?></span>
+          <?php if (!empty($row['is_featured'])): ?><span class="badge badge-featured"><?= e(t('featured')) ?></span><?php endif; ?>
+        </div>
+        <div class="specs" style="margin-top:20px">
+          <?php if ((float)$row['area_sqm'] > 0): ?><span class="spec"><strong><?= e((string)$row['area_sqm']) ?></strong> <?= e(t('sqm')) ?></span><?php endif; ?>
+          <?php if ($isHome && !empty($row['rooms'])): ?><span class="spec"><strong><?= e((string)$row['rooms']) ?></strong> <?= e(t('rooms')) ?></span><?php endif; ?>
+          <?php if ($isHome && !empty($row['bathrooms'])): ?><span class="spec"><strong><?= e((string)$row['bathrooms']) ?></strong> <?= e(t('baths')) ?></span><?php endif; ?>
+          <?php if ($isHome && !empty($row['reception_pieces'])): ?><span class="spec"><?= e(sprintf(t('reception_pieces_label'), (int)$row['reception_pieces'])) ?></span><?php endif; ?>
+          <?php if (!$isLand && $row['floor_no'] !== null && $row['floor_no'] !== ''): ?><span class="spec"><strong><?= e((string)$row['floor_no']) ?></strong> <?= e(t('floor_no')) ?></span><?php endif; ?>
+          <?php if ($isCommercial && (float)$row['frontage_m'] > 0): ?><span class="spec"><strong><?= e((string)$row['frontage_m']) ?></strong> <?= e(t('frontage')) ?></span><?php endif; ?>
+          <?php if ($showFin): ?><span class="spec"><?= e(finishing_label($row['finishing'])) ?></span><?php endif; ?>
+          <?php if ($isHome && (int)$row['has_elevator'] === 1): ?><span class="spec"><?= e(t('elevator')) ?></span><?php endif; ?>
+          <?php if ($isHome && $row['is_furnished'] !== null): ?><span class="spec"><?= e((int)$row['is_furnished'] === 1 ? t('furnished') : t('unfurnished')) ?></span><?php endif; ?>
+        </div>
+        <p><?= nl2br(e($lang === 'en' && $row['description_en'] ? $row['description_en'] : ($row['description_ar'] ?: ''))) ?></p>
+      </div>
+      <?php if ($mapUrl !== ''): ?>
+      <div class="map-wrap" style="margin-top:24px">
+        <iframe title="map" src="<?= e($mapUrl) ?>" style="border:0;width:100%;height:280px" loading="lazy"></iframe>
+      </div>
+      <?php endif; ?>
+      <div class="card" style="padding:1.25rem;margin-top:24px">
+        <h2><?= e(t('price_analysis')) ?></h2>
+        <?php if ($compCount >= 2 && $compAvg !== null && $myPpm !== null): ?>
+          <?php $ratio = $myPpm / $compAvg; $badgeKey = ($ratio >= 0.95 && $ratio <= 1.05) ? 'price_fair' : ($ratio < 0.95 ? 'price_below' : 'price_above'); $rangeLow = $compMin * (float)$row['area_sqm']; $rangeHigh = $compMax * (float)$row['area_sqm']; $pos = $compMax > $compMin ? (($myPpm - $compMin) / ($compMax - $compMin)) * 100 : 50; $pos = max(0, min(100, $pos)); ?>
+          <p><span class="badge" style="background:#c9a227;color:#0f3d24;"><?= e(t($badgeKey)) ?></span></p>
+          <p><?= e(t('price_your_ppm')) ?>: <?= e(number_format($myPpm)) ?> <?= e($lang === 'ar' ? 'ج.م / م²' : 'EGP / m2') ?></p>
+          <p><?= e(t('price_avg_ppm')) ?>: <?= e(number_format($compAvg)) ?> <?= e($lang === 'ar' ? 'ج.م / م²' : 'EGP / m2') ?> (<?= $compCount ?>)</p>
+          <p><?= e(t('price_range')) ?>: <?= e(format_price($rangeLow)) ?> – <?= e(format_price($rangeHigh)) ?></p>
+          <div style="position:relative;height:10px;background:#e5e5e5;border-radius:5px;margin:12px 0">
+            <div style="position:absolute;top:-4px;left:<?= e((string)$pos) ?>%;width:18px;height:18px;border-radius:50%;background:#c9a227;transform:translateX(-50%)"></div>
+          </div>
+          <details><summary><?= e(t('price_how')) ?></summary><p class="muted"><?= e(t('price_how_text')) ?></p></details>
+        <?php else: ?>
+          <p style="color:#666;background:#f0f0f0;padding:12px;border-radius:8px;"><?= e(t('price_insufficient')) ?> — <?= e(t('price_insufficient_text')) ?></p>
+          <details><summary><?= e(t('price_how')) ?></summary><p class="muted"><?= e(t('price_how_text')) ?></p></details>
+        <?php endif; ?>
+      </div>
+      <?php if ($otherListings): ?>
+      <div class="card" style="padding:1.25rem;margin-top:24px">
+        <h2><?= e(t('also_listed')) ?></h2>
+        <p class="muted"><?= count($otherListings) ?></p>
+        <?php foreach ($otherListings as $ol): ?>
+        <div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #eee">
+          <?php if (!empty($ol['cover'])): ?><img src="<?= e(listing_cover_url($ol['cover'])) ?>" alt="" style="width:72px;height:54px;object-fit:cover;border-radius:8px"><?php endif; ?>
+          <div>
+            <a href="<?= e(url('/listing.php?id=' . (int)$ol['id'])) ?>"><?= e($ol['listing_code']) ?> — <?= e($ol['publisher_name']) ?></a>
+            <div class="muted"><?= e(deal_label($ol['deal_type'])) ?> · <?= e(format_price($ol['price'])) ?></div>
+          </div>
+        </div>
+        <?php endforeach; ?>
+        <p><a href="#report-form"><?= e(t('report')) ?></a></p>
+      </div>
+      <?php endif; ?>
+      <details class="card" style="padding:1.25rem;margin-top:24px">
+        <summary><h2 style="display:inline"><?= e(t('history_title')) ?></h2></summary>
+        <?php if ($history): ?>
+        <table style="width:100%;margin-top:12px">
+          <thead><tr><th><?= e($lang === 'ar' ? 'السعر' : 'Price') ?></th><th><?= e($lang === 'ar' ? 'العملية' : 'Deal') ?></th><th><?= e($lang === 'ar' ? 'التاريخ' : 'Date') ?></th></tr></thead>
+          <tbody>
+          <?php foreach ($history as $hh): ?>
+            <tr><td><?= e(format_price($hh['price'])) ?></td><td><?= e(deal_label($hh['deal_type'])) ?></td><td><?= e(date('Y-m-d', strtotime((string)$hh['recorded_at']))) ?></td></tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+        <?php endif; ?>
+        <?php if ($statusLog): ?>
+        <h3 style="margin-top:16px"><?= e($lang === 'ar' ? 'الحالة' : 'Status') ?></h3>
+        <ul>
+          <?php foreach ($statusLog as $sl): ?>
+          <li><?= e((string)($sl['old_status'] ?? '')) ?> → <?= e((string)($sl['new_status'] ?? '')) ?> — <?= e(date('Y-m-d', strtotime((string)$sl['created_at']))) ?><?php if (!empty($sl['note'])): ?> (<?= e((string)$sl['note']) ?>)<?php endif; ?></li>
+          <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+      </details>
+      <?php if ($similar): ?>
+      <h2 style="margin-top:24px"><?= e(t('similar_title')) ?></h2>
+      <div class="grid-3">
+        <?php foreach ($similar as $srow): ?>
+        <a class="property-card reveal" href="<?= e(url('/listing.php?id=' . $srow['id'])) ?>">
+          <div class="thumb">
+            <?php if (!empty($srow['cover'])): ?><img src="<?= e(listing_cover_url($srow['cover'])) ?>" alt=""><?php endif; ?>
+            <span class="badge"><?= e(deal_label($srow['deal_type'])) ?></span>
+          </div>
+          <div class="body">
+            <h3><?= e($lang === 'en' && $srow['title_en'] ? $srow['title_en'] : $srow['title_ar']) ?></h3>
+            <div class="chips">
+              <span class="chip"><?= e($lang === 'en' && $srow['type_en'] ? $srow['type_en'] : $srow['type_ar']) ?></span>
+              <?php $an = area_name($srow, $lang); if ($an !== ''): ?><span class="chip"><?= e($an) ?></span><?php endif; ?>
+            </div>
+            <div class="meta">
+              <?php if (!empty($srow['rooms'])): ?><span><?= e((string)$srow['rooms']) ?> <?= e(t('rooms')) ?></span><?php endif; ?>
+              <?php if (!empty($srow['area_sqm'])): ?><span><?= e((string)$srow['area_sqm']) ?> <?= e(t('sqm')) ?></span><?php endif; ?>
+            </div>
+            <div class="card-foot">
+              <span class="price"><?= e(format_price($srow['price'])) ?></span>
+              <span><?= e(t('details')) ?></span>
+            </div>
+          </div>
+        </a>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+    </div>
+    <aside class="side-card reveal reveal-delay-1">
+      <div class="card" style="padding:1.25rem;">
+        <div style="display:flex;gap:12px;align-items:center;">
+          <div style="width:56px;height:56px;border-radius:50%;background:#0f3d24;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;flex:none;"><?= e(mb_substr(trim((string)$row['publisher_name']), 0, 2)) ?></div>
+          <div>
+            <a href="<?= e(url('/publisher.php?id=' . (int)$row['publisher_user_id'])) ?>" style="font-weight:700"><?= e($row['publisher_name']) ?></a>
+            <?php if (!empty($row['publisher_company'])): ?><div class="muted"><?= e($row['publisher_company']) ?></div><?php endif; ?>
+            <?php if (($row['publisher_status'] ?? '') === 'active'): ?><span class="badge" style="background:#c9a227;color:#0f3d24;"><?= e(t('verified_identity')) ?></span><?php endif; ?>
+          </div>
+        </div>
+        <div class="price" style="font-size:1.6rem;margin-top:12px"><?= e(format_price($row['price'])) ?></div>
+        <div class="muted"><?= e(t('listing_number')) ?>: <?= e($row['listing_code']) ?></div>
+        <div class="muted"><?= e(t('published_ago')) ?>: <?= e($pubAgo) ?></div>
+        <div class="muted"><?= e(t('property')) ?>: <?= e($row['property_code']) ?></div>
+        <div class="muted"><?= e($lang === 'ar' ? 'المشاهدات' : 'Views') ?>: <?= (int)$row['views_count'] ?></div>
+        <div style="display:grid;gap:8px;margin-top:12px">
+          <?php if ($phone): ?>
+          <a class="btn btn-primary" href="tel:<?= e($phone) ?>"><?= e(t('call_now')) ?></a>
+          <?php endif; ?>
+          <?php if ($waUrl !== ''): ?>
+          <a class="btn" style="background:#25d366;color:#fff;" target="_blank" rel="noopener" href="<?= e($waUrl) ?>"><?= e(t('contact_whatsapp')) ?></a>
+          <?php endif; ?>
+          <a class="btn btn-outline" href="#contact-unit"><?= e(t('send_message')) ?></a>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <form method="post" style="flex:1">
+            <?= csrf_field() ?>
+            <button class="btn btn-outline" style="width:100%" name="favorite" value="1" type="submit"><?= e(t('add_favorite')) ?></button>
+          </form>
+          <button class="btn btn-outline" type="button" id="shareBtn" style="flex:1"><?= e(t('share')) ?></button>
+        </div>
+        <form method="post" id="report-form" style="display:grid;gap:8px;margin-top:12px">
+          <?= csrf_field() ?>
+          <select class="select" name="report_type">
+            <option value="duplicate"><?= e($lang === 'ar' ? 'تكرار' : 'Duplicate') ?></option>
+            <option value="wrong_data"><?= e($lang === 'ar' ? 'بيانات خاطئة' : 'Wrong data') ?></option>
+            <option value="spam"><?= e($lang === 'ar' ? 'Spam' : 'Spam') ?></option>
+            <option value="other"><?= e($lang === 'ar' ? 'أخرى' : 'Other') ?></option>
+          </select>
+          <textarea class="textarea" name="message" placeholder="<?= e(t('report')) ?>"></textarea>
+          <button class="btn btn-ghost" name="report" value="1" type="submit"><?= e(t('report')) ?></button>
+        </form>
+      </div>
+      <div id="contact-unit" style="margin-top:1rem;">
+        <h3><?= e(t('contact_unit')) ?></h3>
+        <form method="post" action="" style="display:grid;gap:8px;">
+          <?= csrf_field() ?>
+          <div class="field"><label><?= e(t('broker_your_name')) ?></label><input class="input" type="text" name="visitor_name" required></div>
+          <div class="field"><label><?= e(t('broker_your_phone')) ?></label><input class="input" type="tel" name="visitor_phone" required></div>
+          <button class="btn btn-primary" type="submit" name="contact_unit" value="1"><?= e(t('contact_unit')) ?></button>
+        </form>
+      </div>
+      <?php render_banners('sidebar'); ?>
+    </aside>
+  </div>
+</section>
+<script>
+document.getElementById('shareBtn').addEventListener('click', function() {
+  var u = <?= json_encode($absUrl) ?>;
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(u); }
+});
+</script>
+<?php require __DIR__ . '/includes/footer.php'; ?>
