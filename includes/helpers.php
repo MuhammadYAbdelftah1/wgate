@@ -220,3 +220,10 @@ if (!function_exists('price_conflicts_count')) {
         return (int)($row['c'] ?? 0);
     }
 }
+
+if (!function_exists('current_user')) {
+    function current_user(): ?array
+    {
+        return auth_user();
+    }
+}
