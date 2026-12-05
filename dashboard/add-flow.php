@@ -622,6 +622,7 @@ require __DIR__ . '/../includes/header.php';
           </div>
           <div class="field" style="grid-column:1/-1">
             <label><?= e($lang === 'ar' ? 'صور العقار' : 'Photos') ?></label>
+            <p class="muted" style="margin:0 0 6px;font-size:.9rem"><?= e($lang === 'ar' ? 'أول صورة تختارها هي الغلاف وتظهر أولًا.' : 'First selected photo is the cover and appears first.') ?></p>
             <input class="input" type="file" name="photos[]" accept="image/*" multiple>
           </div>
         </div>
