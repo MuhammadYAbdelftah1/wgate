@@ -99,7 +99,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel-main">
 <h1><?= e(t('dash_units')) ?></h1>
 <p class="muted"><?= e($lang === 'ar' ? 'وحداتك فقط — لا تظهر وحدات الناشرين الآخرين.' : 'Your units only — other publishers’ units stay private.') ?></p>
-<p><a class="btn btn-lg" href="#unit-form">+ <?= e(t('add_unit')) ?></a></p>
+<p><a class="btn btn-lg" href="<?= e(url('/dashboard/add-flow.php?goal=unit&return=dash_units&reset=1')) ?>">+ <?= e(t('add_unit')) ?></a></p>
 
 <?php if (!$units): ?>
 <p class="muted"><?= e(t('no_units_yet')) ?></p>

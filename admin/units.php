@@ -55,7 +55,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel-main">
 <h1><?= e(t('admin_units')) ?></h1>
 <p class="muted"><?= e(t('units_sub')) ?></p>
-<p><a class="btn btn-lg" href="#unit-form">+ <?= e(t('add_unit')) ?></a></p>
+<p><a class="btn btn-lg" href="<?= e(url('/dashboard/add-flow.php?goal=unit&return=admin_units&reset=1')) ?>">+ <?= e(t('add_unit')) ?></a></p>
 
 <?php if (!$units): ?>
 <p class="muted"><?= e(t('no_units_yet')) ?></p>

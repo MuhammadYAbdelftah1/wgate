@@ -70,7 +70,7 @@ require __DIR__ . '/../includes/header.php';
   <div class="panel-main">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px">
       <h1 style="margin:0"><?= e(t('dash_my_listings')) ?></h1>
-      <a class="btn btn-primary btn-sm" href="<?= e(url('/dashboard/listing-form.php')) ?>"><?= e(t('dash_add_listing')) ?></a>
+      <a class="btn btn-primary btn-sm" href="<?= e(url('/dashboard/add-flow.php?goal=listing&return=dash_listings&reset=1')) ?>">+ <?= e(t('dash_add_listing')) ?></a>
     </div>
     <div class="table-wrap">
       <table>

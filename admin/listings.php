@@ -68,10 +68,13 @@ require __DIR__ . '/../includes/header.php';
   <div class="panel-main">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
       <h1 style="margin:0"><?= e(t('admin_listings')) ?></h1>
-      <div class="chip-cloud">
-        <a class="chip <?= $statusFilter===''?'active':'' ?>" href="<?= e(url('/admin/listings.php')) ?>"><?= e(t('any')) ?></a>
-        <a class="chip <?= $statusFilter==='pending'?'active':'' ?>" href="<?= e(url('/admin/listings.php?status=pending')) ?>"><?= e(t('st_pending')) ?></a>
-        <a class="chip <?= $statusFilter==='published'?'active':'' ?>" href="<?= e(url('/admin/listings.php?status=published')) ?>"><?= e(t('st_published')) ?></a>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <a class="btn btn-primary btn-sm" href="<?= e(url('/dashboard/add-flow.php?goal=listing&return=admin_listings&reset=1')) ?>">+ <?= e(t('dash_add_listing')) ?></a>
+        <div class="chip-cloud">
+          <a class="chip <?= $statusFilter===''?'active':'' ?>" href="<?= e(url('/admin/listings.php')) ?>"><?= e(t('any')) ?></a>
+          <a class="chip <?= $statusFilter==='pending'?'active':'' ?>" href="<?= e(url('/admin/listings.php?status=pending')) ?>"><?= e(t('st_pending')) ?></a>
+          <a class="chip <?= $statusFilter==='published'?'active':'' ?>" href="<?= e(url('/admin/listings.php?status=published')) ?>"><?= e(t('st_published')) ?></a>
+        </div>
       </div>
     </div>
     <div class="table-wrap" style="margin-top:16px">

@@ -12,7 +12,7 @@ $canPublish = is_publisher($user);
   <a href="<?= e(url('/dashboard/index.php')) ?>"><?= e(t('dash_overview')) ?></a>
   <?php if ($canPublish): ?>
     <a href="<?= e(url('/dashboard/listings.php')) ?>"><?= e(t('dash_my_listings')) ?></a>
-    <a href="<?= e(url('/dashboard/listing-form.php')) ?>"><?= e(t('dash_add_listing')) ?></a>
+    <a href="<?= e(url('/dashboard/add-flow.php?goal=listing&return=dash_listings&reset=1')) ?>"><?= e(t('dash_add_listing')) ?></a>
     <a href="<?= e(url('/dashboard/units.php')) ?>"><?= e(t('dash_units')) ?></a>
     <a href="<?= e(url('/dashboard/banners.php')) ?>"><?= e(t('dash_banners')) ?></a>
   <?php endif; ?>

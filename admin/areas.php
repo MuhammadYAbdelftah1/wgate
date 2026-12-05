@@ -20,8 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
         $newId = (int) db()->lastInsertId();
         // Same cycle: stay here and open unit form for the new area (no re-navigation)
-        flash('success', $lang === 'ar' ? 'تمت إضافة المنطقة — أضف وحداتها الآن' : 'Area added — add its units now');
-        redirect('/admin/units.php?area_id=' . $newId . '#unit-form');
+        flash('success', $lang === 'ar' ? 'تمت إضافة المنطقة — أكمل النوع ثم الوحدة' : 'Area added — continue with type then unit');
+        redirect('/dashboard/add-flow.php?goal=unit&return=admin_units&reset=1&area_id=' . $newId);
     }
 
     
@@ -97,7 +97,7 @@ require __DIR__ . '/../includes/header.php';
             </td>
             <td><?= e(area_kind_label($r['kind'])) ?></td>
             <td><?= (int)$r['units_count'] ?></td>
-            <td><a class="btn btn-outline btn-sm" href="<?= e(url('/admin/units.php?area_id=' . $r['id'] . '#unit-form')) ?>"><?= e(t('add_unit')) ?></a></td>
+            <td><a class="btn btn-outline btn-sm" href="<?= e(url('/dashboard/add-flow.php?goal=unit&return=admin_units&reset=1&area_id=' . $r['id'])) ?>"><?= e(t('add_unit')) ?></a></td>
           </tr>
         <?php endforeach; ?>
         </tbody>

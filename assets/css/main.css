@@ -571,6 +571,76 @@ html.js .reveal.is-visible {
   font-size: 0.8rem;
   font-weight: 700;
 }
+.flow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.flow-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+  color: #5b6660;
+  font-size: 0.92rem;
+}
+.flow-steps li.is-done {
+  border-color: rgba(18, 57, 40, 0.28);
+  color: var(--forest);
+}
+.flow-steps li.is-current {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--ivory);
+  font-weight: 600;
+}
+.flow-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(18, 57, 40, 0.1);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.flow-steps li.is-current .flow-step-num {
+  background: rgba(250, 247, 238, 0.18);
+}
+.flow-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.flow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.flow-card {
+  width: 100%;
+  max-width: none;
+  display: grid;
+  gap: 12px;
+}
+.flow-card h3 {
+  margin: 0;
+  color: var(--forest);
+  font-size: 1.1rem;
+}
+.flow-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
 .panel-main {
   padding: 28px;
   background: var(--page-bg);

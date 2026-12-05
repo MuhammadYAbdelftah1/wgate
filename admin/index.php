@@ -45,8 +45,8 @@ require __DIR__ . '/../includes/header.php';
     <div class="shortcuts">
         <?php $cards = [
                 ['/admin/listings.php', '🏠', 'dash_my_listings', 'shortcut_my_listings'],
-                    ['/dashboard/listing-form.php', '➕', 'dash_add_listing', 'shortcut_add_listing'],
-                        ['/admin/units.php', '🏢', 'dash_units', 'shortcut_units'],
+                    ['/dashboard/add-flow.php?goal=listing&return=admin_listings&reset=1', '➕', 'dash_add_listing', 'shortcut_add_listing'],
+                        ['/dashboard/add-flow.php?goal=unit&return=admin_units&reset=1', '🏢', 'dash_units', 'shortcut_units'],
                             ['/admin/banners.php', '📢', 'dash_banners', 'shortcut_banners'],
                                 ['/dashboard/favorites.php', '⭐', 'dash_favorites', 'shortcut_favorites'],
                                     ['/dashboard/profile.php', '👤', 'dash_profile', 'shortcut_profile'],
