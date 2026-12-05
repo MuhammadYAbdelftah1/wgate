@@ -49,7 +49,30 @@ if (isset($_GET['reset'])) {
     if (!empty($_GET['area_id'])) {
         $qs .= '&area_id=' . (int)$_GET['area_id'];
     }
+    if (!empty($_GET['unit_id'])) {
+        $qs .= '&unit_id=' . (int)$_GET['unit_id'];
+    }
     redirect('/dashboard/add-flow.php?' . $qs);
+}
+
+if (!empty($_GET['unit_id']) && empty($flow['unit_id'])) {
+    $seedUnit = (int)$_GET['unit_id'];
+    if ($seedUnit > 0) {
+        try {
+            $st = $pdo->prepare('SELECT * FROM units WHERE id=? AND is_active=1');
+            $st->execute([$seedUnit]);
+            $seed = $st->fetch();
+            if ($seed) {
+                $flow['area_id'] = (int)$seed['area_id'];
+                $flow['unit_id'] = $seedUnit;
+                $flow['type_id'] = resolve_property_type_id_from_label($seed['unit_type'] ?? null);
+                $flow['goal'] = 'listing';
+                $goal = 'listing';
+                $flow['step'] = 4;
+            }
+        } catch (Throwable $e) {
+        }
+    }
 }
 
 if (!empty($_GET['area_id']) && empty($flow['area_id'])) {

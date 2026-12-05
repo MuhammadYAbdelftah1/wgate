@@ -205,6 +205,52 @@ function fetch_unit_media(int $unitId): array
     }
 }
 
+/** Match free-text unit_type to property_types.id (fallback: first active type). */
+function resolve_property_type_id_from_label(?string $label): int
+{
+    $label = trim((string)$label);
+    try {
+        $pdo = db();
+        if ($label !== '') {
+            $st = $pdo->prepare('SELECT id FROM property_types WHERE is_active=1 AND (name_ar=? OR name_en=? OR slug=?) LIMIT 1');
+            $st->execute([$label, $label, strtolower($label)]);
+            $id = (int)$st->fetchColumn();
+            if ($id > 0) {
+                return $id;
+            }
+            $st = $pdo->prepare('SELECT id FROM property_types WHERE is_active=1 AND (name_ar LIKE ? OR name_en LIKE ?) ORDER BY sort_order, id LIMIT 1');
+            $like = '%' . $label . '%';
+            $st->execute([$like, $like]);
+            $id = (int)$st->fetchColumn();
+            if ($id > 0) {
+                return $id;
+            }
+        }
+        return (int)$pdo->query('SELECT id FROM property_types WHERE is_active=1 ORDER BY sort_order, id LIMIT 1')->fetchColumn();
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
+/** True when this unit already has at least one listing via properties. */
+function unit_has_listing(int $unitId): bool
+{
+    if ($unitId <= 0) {
+        return false;
+    }
+    try {
+        $st = db()->prepare(
+            'SELECT 1 FROM properties p
+             JOIN listings l ON l.property_id=p.id
+             WHERE p.unit_id=? LIMIT 1'
+        );
+        $st->execute([$unitId]);
+        return (bool)$st->fetchColumn();
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
 function render_unit_photos_field(bool $required = false): void
 {
     $lang = current_lang();

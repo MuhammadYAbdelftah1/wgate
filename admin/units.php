@@ -78,7 +78,15 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel-main">
 <h1><?= e(t('admin_units')) ?></h1>
 <p class="muted"><?= e(t('units_sub')) ?></p>
-<p><a class="btn btn-lg" href="<?= e(url('/dashboard/add-flow.php?goal=unit&return=admin_units&reset=1')) ?>">+ <?= e(t('add_unit')) ?></a></p>
+<p class="alert" style="background:rgba(18,57,40,.06);border:1px solid var(--line);padding:12px 14px;border-radius:8px;margin:0 0 14px">
+  <?= e($lang === 'ar'
+    ? 'الوحدة وحدها مخزون داخلي — عشان تظهر للزائر على الموقع لازم تنشرها كإعلان (زر «انشر كإعلان»).'
+    : 'A unit alone is internal inventory — publish it as a listing («Publish listing») to show it on the public site.') ?>
+</p>
+<p style="display:flex;gap:10px;flex-wrap:wrap">
+  <a class="btn btn-lg" href="<?= e(url('/dashboard/add-flow.php?goal=listing&return=admin_listings&reset=1')) ?>">+ <?= e($lang === 'ar' ? 'إضافة وحدة ونشر إعلان' : 'Add unit & publish listing') ?></a>
+  <a class="btn btn-outline btn-lg" href="<?= e(url('/dashboard/add-flow.php?goal=unit&return=admin_units&reset=1')) ?>">+ <?= e(t('add_unit')) ?></a>
+</p>
 
 <?php if (!$units): ?>
 <p class="muted"><?= e(t('no_units_yet')) ?></p>
@@ -96,9 +104,12 @@ require __DIR__ . '/../includes/header.php';
 <th><?= e($lang === 'ar' ? 'التشطيب' : 'Finishing') ?></th>
 <th><?= e($lang === 'ar' ? 'السعر من' : 'Price from') ?></th>
 <th><?= e($lang === 'ar' ? 'الموقع' : 'Map') ?></th>
+<th></th>
 </tr></thead>
 <tbody>
-<?php foreach ($units as $u): ?>
+<?php foreach ($units as $u):
+  $published = unit_has_listing((int)$u['id']);
+?>
 <tr>
 <td><?php if (!empty($u['cover'])): ?><img src="<?= e(unit_media_url((string)$u['cover'])) ?>" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:4px"><?php else: ?>—<?php endif; ?></td>
 <td><?= e($u['name_ar']) ?></td>
@@ -111,6 +122,13 @@ require __DIR__ . '/../includes/header.php';
 <td><?= e(finishing_label($u['finishing'])) ?></td>
 <td><?= $u['price_from'] !== null ? e(format_price((float)$u['price_from'])) : '—' ?></td>
 <td><?= (!empty($u['lat']) && !empty($u['lng'])) ? ($lang === 'ar' ? 'محدد' : 'Set') : '—' ?></td>
+<td>
+  <?php if ($published): ?>
+    <span class="muted"><?= e($lang === 'ar' ? 'منشور' : 'Listed') ?></span>
+  <?php else: ?>
+    <a class="btn btn-primary btn-sm" href="<?= e(url('/dashboard/add-flow.php?goal=listing&return=admin_listings&reset=1&unit_id=' . (int)$u['id'])) ?>"><?= e($lang === 'ar' ? 'انشر كإعلان' : 'Publish listing') ?></a>
+  <?php endif; ?>
+</td>
 </tr>
 <?php endforeach; ?>
 </tbody>
