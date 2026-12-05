@@ -118,6 +118,8 @@ CREATE TABLE IF NOT EXISTS listing_media (
   FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- unit_media is created at runtime by ensure_unit_media_table() once units exists.
+
 CREATE TABLE IF NOT EXISTS price_history (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   property_id INT UNSIGNED NOT NULL,

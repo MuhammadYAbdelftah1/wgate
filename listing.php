@@ -244,7 +244,24 @@ $m = $pdo->prepare(
 );
 $m->execute([$listing['id']]);
 $media = $m->fetchAll(PDO::FETCH_ASSOC) ?: [];
-$coverUrl = $media ? media_url((string) $media[0]['file_path']) : '';
+if (!$media && !empty($property['unit_id']) && function_exists('fetch_unit_media')) {
+    $unitMedia = fetch_unit_media((int)$property['unit_id']);
+    foreach ($unitMedia as $um) {
+        $media[] = [
+            'file_path' => $um['file_path'],
+            'is_cover' => $um['is_cover'],
+            'sort_order' => $um['sort_order'],
+        ];
+    }
+}
+$coverUrl = '';
+if ($media) {
+    $coverPath = (string)$media[0]['file_path'];
+    $coverUrl = function_exists('unit_media_url') ? unit_media_url($coverPath) : media_url($coverPath);
+    if ($coverUrl === '') {
+        $coverUrl = media_url($coverPath);
+    }
+}
 
 /* ------------------------------------------------------------------ */
 /* Type category (home / land / commercial) for adaptive specs         */
@@ -492,10 +509,15 @@ require __DIR__ . '/includes/header.php';
                 </div>
                 <?php if (count($media) > 1): ?>
                     <div class="wg-gallery-thumbs">
-                        <?php foreach ($media as $i => $mm): ?>
+                        <?php foreach ($media as $i => $mm):
+                            $thumb = function_exists('unit_media_url') ? unit_media_url((string)$mm['file_path']) : media_url((string)$mm['file_path']);
+                            if ($thumb === '') {
+                                $thumb = media_url((string)$mm['file_path']);
+                            }
+                        ?>
                             <button type="button" class="wg-thumb<?= $i === 0 ? ' is-active' : '' ?>"
-                                    data-full="<?= e(media_url((string) $mm['file_path'])) ?>">
-                                <img src="<?= e(media_url((string) $mm['file_path'])) ?>" alt="">
+                                    data-full="<?= e($thumb) ?>">
+                                <img src="<?= e($thumb) ?>" alt="">
                             </button>
                         <?php endforeach; ?>
                     </div>

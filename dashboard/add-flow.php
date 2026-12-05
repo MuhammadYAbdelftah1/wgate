@@ -258,6 +258,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error) {
                 trim((string)($_POST['address_text'] ?? '')) ?: null,
             ]);
             $flow['unit_id'] = (int)$pdo->lastInsertId();
+            if ($flow['unit_id'] > 0 && !empty($_FILES['photos'])) {
+                save_unit_uploads((int)$flow['unit_id'], $_FILES['photos'], true);
+            }
             if ($goal === 'unit') {
                 flash('success', $lang === 'ar' ? 'تمت إضافة الوحدة' : 'Unit added');
                 $aid = (int)$flow['area_id'];
@@ -354,6 +357,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error) {
             if (!empty($_FILES['photos'])) {
                 save_listing_uploads($listingId, $_FILES['photos'], true);
             }
+            copy_unit_media_to_listing($unitId, $listingId);
 
             $pdo->commit();
             unset($_SESSION['add_flow']);
@@ -530,11 +534,11 @@ require __DIR__ . '/../includes/header.php';
         </form>
         <?php endif; ?>
 
-        <form method="post" class="auth-card flow-card" style="grid-column:1/-1">
+        <form method="post" enctype="multipart/form-data" class="auth-card flow-card" style="grid-column:1/-1">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="create_unit">
           <h3><?= e(t('add_unit')) ?></h3>
-          <p class="muted" style="margin:0 0 8px"><?= e($lang === 'ar' ? 'الاسم + المواصفات في نفس الخطوة' : 'Name + specs in one step') ?></p>
+          <p class="muted" style="margin:0 0 8px"><?= e($lang === 'ar' ? 'الاسم + المواصفات + الصور في نفس الخطوة' : 'Name + specs + photos in one step') ?></p>
           <div class="flow-fields">
             <div class="field"><label><?= e($lang === 'ar' ? 'اسم الوحدة' : 'Unit name') ?> AR</label><input class="input" name="name_ar" required placeholder="<?= e($lang === 'ar' ? 'مثال: شقة 3 غرف' : 'e.g. 3BR apartment') ?>"></div>
             <div class="field"><label>EN</label><input class="input" name="name_en"></div>
@@ -555,6 +559,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="field"><label><?= e($lang === 'ar' ? 'السعر من' : 'Price from') ?></label><input class="input" type="number" name="price_from" min="0"></div>
             <div class="field" style="align-self:end"><label><input type="checkbox" name="has_elevator" value="1"> <?= e($lang === 'ar' ? 'أسانسير' : 'Elevator') ?></label></div>
             <div class="field" style="grid-column:1/-1"><label><?= e($lang === 'ar' ? 'وصف مختصر' : 'Short description') ?></label><textarea class="textarea" name="description_ar" rows="3"></textarea></div>
+            <div style="grid-column:1/-1"><?php render_unit_photos_field(); ?></div>
             <div style="grid-column:1/-1"><?php render_unit_map_picker(); ?></div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">

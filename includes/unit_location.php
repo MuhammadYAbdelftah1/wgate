@@ -28,9 +28,197 @@ function ensure_units_location_columns(?PDO $pdo = null): void
                 $pdo->exec("ALTER TABLE units ADD COLUMN `$name` $def");
             }
         }
+        ensure_unit_media_table($pdo);
     } catch (Throwable $e) {
         // Host may block ALTER; forms still work without columns until migration runs.
     }
+}
+
+/** Gallery table for unit photos (cover + extras). */
+function ensure_unit_media_table(?PDO $pdo = null): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    try {
+        $pdo = $pdo ?? db();
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS unit_media (
+              id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+              unit_id INT UNSIGNED NOT NULL,
+              file_path VARCHAR(255) NOT NULL,
+              media_type ENUM('image','video') NOT NULL DEFAULT 'image',
+              sort_order INT NOT NULL DEFAULT 0,
+              is_cover TINYINT(1) NOT NULL DEFAULT 0,
+              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+              INDEX idx_unit_media_unit (unit_id),
+              CONSTRAINT fk_unit_media_unit FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+    } catch (Throwable $e) {
+        // FK may fail if units table engine differs; table may still exist.
+        try {
+            ($pdo ?? db())->exec(
+                "CREATE TABLE IF NOT EXISTS unit_media (
+                  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                  unit_id INT UNSIGNED NOT NULL,
+                  file_path VARCHAR(255) NOT NULL,
+                  media_type ENUM('image','video') NOT NULL DEFAULT 'image',
+                  sort_order INT NOT NULL DEFAULT 0,
+                  is_cover TINYINT(1) NOT NULL DEFAULT 0,
+                  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                  INDEX idx_unit_media_unit (unit_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+            );
+        } catch (Throwable $e2) {
+        }
+    }
+}
+
+function unit_media_url(?string $path): string
+{
+    if (!$path) {
+        return '';
+    }
+    if (preg_match('#^(https?:)?//#i', $path) || str_starts_with($path, '/')) {
+        return $path;
+    }
+    if (str_starts_with($path, 'assets/')) {
+        return function_exists('asset') ? asset(substr($path, 7)) : url('/' . $path);
+    }
+    if (str_starts_with($path, 'uploads/')) {
+        return defined('UPLOAD_URL') ? UPLOAD_URL . '/' . substr($path, 8) : url('/assets/' . $path);
+    }
+    return defined('UPLOAD_URL') ? UPLOAD_URL . '/' . ltrim($path, '/') : url('/assets/uploads/' . ltrim($path, '/'));
+}
+
+/** Save uploaded photos for a unit. Returns number saved. */
+function save_unit_uploads(int $unitId, array $filesField, bool $firstIsCover = true): int
+{
+    ensure_unit_media_table();
+    if ($unitId <= 0) {
+        return 0;
+    }
+    if (empty($filesField['name']) || !is_array($filesField['name'])) {
+        if (!empty($filesField['tmp_name']) && is_uploaded_file($filesField['tmp_name'])) {
+            $filesField = [
+                'name' => [$filesField['name']],
+                'tmp_name' => [$filesField['tmp_name']],
+                'error' => [$filesField['error'] ?? 0],
+            ];
+        } else {
+            return 0;
+        }
+    }
+    if (!is_dir(UPLOAD_DIR)) {
+        mkdir(UPLOAD_DIR, 0755, true);
+    }
+
+    $pdo = db();
+    $hasCover = false;
+    try {
+        $st = $pdo->prepare('SELECT COUNT(*) FROM unit_media WHERE unit_id=? AND is_cover=1');
+        $st->execute([$unitId]);
+        $hasCover = ((int)$st->fetchColumn()) > 0;
+    } catch (Throwable $e) {
+    }
+
+    $sortBase = 0;
+    try {
+        $st = $pdo->prepare('SELECT COALESCE(MAX(sort_order), -1) FROM unit_media WHERE unit_id=?');
+        $st->execute([$unitId]);
+        $sortBase = (int)$st->fetchColumn() + 1;
+    } catch (Throwable $e) {
+    }
+
+    $saved = 0;
+    $count = count($filesField['name']);
+    for ($i = 0; $i < $count; $i++) {
+        if (($filesField['error'][$i] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            continue;
+        }
+        $tmp = $filesField['tmp_name'][$i];
+        if (!is_uploaded_file($tmp)) {
+            continue;
+        }
+        $ext = strtolower(pathinfo((string)$filesField['name'][$i], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            continue;
+        }
+        $name = 'unit_' . $unitId . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        if (!move_uploaded_file($tmp, UPLOAD_DIR . '/' . $name)) {
+            continue;
+        }
+        $isCover = ($firstIsCover && !$hasCover && $saved === 0) ? 1 : 0;
+        if ($isCover) {
+            $hasCover = true;
+        }
+        $pdo->prepare('INSERT INTO unit_media (unit_id, file_path, is_cover, sort_order) VALUES (?, ?, ?, ?)')
+            ->execute([$unitId, $name, $isCover, $sortBase + $saved]);
+        $saved++;
+    }
+    return $saved;
+}
+
+/** Copy unit gallery into a listing when the listing has no photos yet. */
+function copy_unit_media_to_listing(int $unitId, int $listingId): int
+{
+    if ($unitId <= 0 || $listingId <= 0) {
+        return 0;
+    }
+    ensure_unit_media_table();
+    $pdo = db();
+    try {
+        $st = $pdo->prepare('SELECT COUNT(*) FROM listing_media WHERE listing_id=?');
+        $st->execute([$listingId]);
+        if ((int)$st->fetchColumn() > 0) {
+            return 0;
+        }
+        $rows = $pdo->prepare('SELECT file_path, is_cover, sort_order FROM unit_media WHERE unit_id=? ORDER BY is_cover DESC, sort_order ASC, id ASC');
+        $rows->execute([$unitId]);
+        $copied = 0;
+        $ins = $pdo->prepare('INSERT INTO listing_media (listing_id, file_path, is_cover, sort_order) VALUES (?, ?, ?, ?)');
+        foreach ($rows->fetchAll() as $r) {
+            $ins->execute([$listingId, $r['file_path'], (int)$r['is_cover'], (int)$r['sort_order']]);
+            $copied++;
+        }
+        return $copied;
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
+function fetch_unit_media(int $unitId): array
+{
+    if ($unitId <= 0) {
+        return [];
+    }
+    ensure_unit_media_table();
+    try {
+        $st = db()->prepare('SELECT * FROM unit_media WHERE unit_id=? ORDER BY is_cover DESC, sort_order ASC, id ASC');
+        $st->execute([$unitId]);
+        return $st->fetchAll() ?: [];
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
+function render_unit_photos_field(bool $required = false): void
+{
+    $lang = current_lang();
+    ?>
+    <div class="field unit-photos-field" style="grid-column:1/-1">
+      <label><?= e($lang === 'ar' ? 'صور الوحدة / الجالري' : 'Unit photos / gallery') ?><?= $required ? ' *' : '' ?></label>
+      <p class="muted" style="margin:4px 0 8px;font-size:.9rem">
+        <?= e($lang === 'ar'
+          ? 'ارفع صورة أو أكثر (JPG / PNG / WebP). أول صورة تبقى الغلاف.'
+          : 'Upload one or more photos (JPG / PNG / WebP). The first becomes the cover.') ?>
+      </p>
+      <input class="input" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple<?= $required ? ' required' : '' ?>>
+    </div>
+    <?php
 }
 
 function parse_lat_lng_from_post(?array $src = null): array
