@@ -94,13 +94,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $expires   = date('Y-m-d H:i:s', $now + 60 * 60); // 60 minutes
 
                 $pdo->prepare(
-                    'INSERT INTO password_resets (user_id, token_hash, expires_at, ip_address)
-                     VALUES (?, ?, ?, ?)'
+                    'INSERT INTO password_resets (user_id, token_hash, expires_at)
+                     VALUES (?, ?, ?)'
                 )->execute([
                     (int) $user['id'],
                     $tokenHash,
                     $expires,
-                    $_SERVER['REMOTE_ADDR'] ?? null,
                 ]);
 
                 $resetUrl = site_base_url() . '/auth/reset-password.php?token=' . $token;
