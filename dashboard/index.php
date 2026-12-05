@@ -35,10 +35,12 @@ require __DIR__ . '/../includes/header.php';
       <div class="stat-card"><div class="n"><?= $stats['favorites'] ?></div><div class="l"><?= e(t('favorites')) ?></div></div>
     </div>
 <div class="shortcuts">
+    <?php if (is_publisher($user)): ?>
     <a class="shortcut-card" href="<?= e(url('/dashboard/listings.php')) ?>"><span class="shortcut-ico">🏠</span><span class="shortcut-t"><?= e(t('dash_my_listings')) ?></span><span class="shortcut-s"><?= e(t('shortcut_my_listings')) ?></span></a>
     <a class="shortcut-card" href="<?= e(url('/dashboard/listing-form.php')) ?>"><span class="shortcut-ico">➕</span><span class="shortcut-t"><?= e(t('dash_add_listing')) ?></span><span class="shortcut-s"><?= e(t('shortcut_add_listing')) ?></span></a>
     <a class="shortcut-card" href="<?= e(url('/dashboard/units.php')) ?>"><span class="shortcut-ico">🏢</span><span class="shortcut-t"><?= e(t('dash_units')) ?></span><span class="shortcut-s"><?= e(t('shortcut_units')) ?></span></a>
     <a class="shortcut-card" href="<?= e(url('/dashboard/banners.php')) ?>"><span class="shortcut-ico">📢</span><span class="shortcut-t"><?= e(t('dash_banners')) ?></span><span class="shortcut-s"><?= e(t('shortcut_banners')) ?></span></a>
+    <?php endif; ?>
     <a class="shortcut-card" href="<?= e(url('/dashboard/favorites.php')) ?>"><span class="shortcut-ico">⭐</span><span class="shortcut-t"><?= e(t('dash_favorites')) ?></span><span class="shortcut-s"><?= e(t('shortcut_favorites')) ?></span></a>
     <a class="shortcut-card" href="<?= e(url('/dashboard/profile.php')) ?>"><span class="shortcut-ico">👤</span><span class="shortcut-t"><?= e(t('dash_profile')) ?></span><span class="shortcut-s"><?= e(t('shortcut_profile')) ?></span></a>
 </div>

@@ -1,11 +1,27 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../includes/bootstrap.php';
-require_login();
+require_publisher();
+
 $user = auth_user();
-require_role(['admin', 'owner', 'marketer', 'office', 'developer', 'seeker']);
+$uid = (int)$user['id'];
+$isAdmin = is_admin_user($user);
 $pdo = db();
 $lang = current_lang();
+
+// Ensure ownership column exists (safe no-op if already present).
+try {
+    $cols = $pdo->query("SHOW COLUMNS FROM units LIKE 'owner_user_id'")->fetch();
+    if (!$cols) {
+        $pdo->exec('ALTER TABLE units ADD COLUMN owner_user_id INT UNSIGNED NULL AFTER area_id, ADD INDEX (owner_user_id)');
+        $adminId = (int)$pdo->query("SELECT id FROM users WHERE role='admin' ORDER BY id ASC LIMIT 1")->fetchColumn();
+        if ($adminId > 0) {
+            $pdo->prepare('UPDATE units SET owner_user_id = ? WHERE owner_user_id IS NULL')->execute([$adminId]);
+        }
+    }
+} catch (Throwable $e) {
+    // Column may already exist or ALTER may be restricted; continue.
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'add_unit') {
     verify_csrf();
@@ -14,9 +30,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
     if ($areaId <= 0 || $nameAr === '') {
         flash('error', $lang === 'ar' ? 'اختر المنطقة واكتب اسم الوحدة.' : 'Choose an area and type the unit name.');
     } else {
-        $stmt = $pdo->prepare("INSERT INTO units (area_id, name_ar, name_en, is_active, sort_order, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, description_ar, features_ar) VALUES (?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt = $pdo->prepare(
+            'INSERT INTO units (area_id, owner_user_id, name_ar, name_en, is_active, sort_order, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, description_ar, features_ar)
+             VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
         $stmt->execute([
             $areaId,
+            $uid,
             $nameAr,
             trim((string)($_POST['name_en'] ?? '')) ?: null,
             trim((string)($_POST['unit_type'] ?? '')) ?: null,
@@ -24,7 +44,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
             ($_POST['rooms'] ?? '') !== '' ? (int)$_POST['rooms'] : null,
             ($_POST['bathrooms'] ?? '') !== '' ? (int)$_POST['bathrooms'] : null,
             ($_POST['floor_no'] ?? '') !== '' ? (int)$_POST['floor_no'] : null,
-            (string)($_POST['finishing'] ?? 'unknown'),
+            (string)($_POST['finishing'] ?? 'semi'),
             !empty($_POST['has_elevator']) ? 1 : 0,
             ($_POST['price_from'] ?? '') !== '' ? (float)$_POST['price_from'] : null,
             trim((string)($_POST['description_ar'] ?? '')) ?: null,
@@ -35,15 +55,38 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
     redirect('/dashboard/units.php?area_id=' . $areaId);
 }
 
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'delete_unit') {
+    verify_csrf();
+    $unitId = (int)($_POST['unit_id'] ?? 0);
+    if ($unitId > 0) {
+        if ($isAdmin) {
+            $st = $pdo->prepare('DELETE FROM units WHERE id = ?');
+            $st->execute([$unitId]);
+        } else {
+            $st = $pdo->prepare('DELETE FROM units WHERE id = ? AND owner_user_id = ?');
+            $st->execute([$unitId, $uid]);
+        }
+        flash('success', $lang === 'ar' ? 'تم حذف الوحدة.' : 'Unit deleted.');
+    }
+    redirect('/dashboard/units.php');
+}
+
 $areaFilter = (int)($_GET['area_id'] ?? 0);
-$areas = $pdo->query("SELECT id, name_ar, name_en FROM areas WHERE is_active = 1 ORDER BY sort_order, name_ar")->fetchAll();
-$sql = "SELECT u.*, a.name_ar AS area_ar, a.name_en AS area_en FROM units u LEFT JOIN areas a ON a.id = u.area_id WHERE u.is_active = 1";
+$areas = $pdo->query('SELECT id, name_ar, name_en FROM areas WHERE is_active = 1 ORDER BY sort_order, name_ar')->fetchAll();
+$sql = 'SELECT u.*, a.name_ar AS area_ar, a.name_en AS area_en
+        FROM units u
+        LEFT JOIN areas a ON a.id = u.area_id
+        WHERE u.is_active = 1';
 $params = [];
+if (!$isAdmin) {
+    $sql .= ' AND u.owner_user_id = ?';
+    $params[] = $uid;
+}
 if ($areaFilter > 0) {
-    $sql .= " AND u.area_id = ?";
+    $sql .= ' AND u.area_id = ?';
     $params[] = $areaFilter;
 }
-$sql .= " ORDER BY a.name_ar, u.sort_order, u.name_ar";
+$sql .= ' ORDER BY a.name_ar, u.sort_order, u.name_ar';
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $units = $stmt->fetchAll();
@@ -55,7 +98,7 @@ require __DIR__ . '/../includes/header.php';
 <?php require __DIR__ . '/_nav.php'; ?>
 <div class="panel-main">
 <h1><?= e(t('dash_units')) ?></h1>
-<p class="muted"><?= e(t('units_sub')) ?></p>
+<p class="muted"><?= e($lang === 'ar' ? 'وحداتك فقط — لا تظهر وحدات الناشرين الآخرين.' : 'Your units only — other publishers’ units stay private.') ?></p>
 <p><a class="btn btn-lg" href="#unit-form">+ <?= e(t('add_unit')) ?></a></p>
 
 <?php if (!$units): ?>
@@ -72,6 +115,7 @@ require __DIR__ . '/../includes/header.php';
 <th><?= e($lang === 'ar' ? 'الدور' : 'Floor') ?></th>
 <th><?= e($lang === 'ar' ? 'التشطيب' : 'Finishing') ?></th>
 <th><?= e($lang === 'ar' ? 'السعر من' : 'Price from') ?></th>
+<th></th>
 </tr></thead>
 <tbody>
 <?php foreach ($units as $u): ?>
@@ -85,17 +129,24 @@ require __DIR__ . '/../includes/header.php';
 <td><?= $u['floor_no'] !== null ? (int)$u['floor_no'] : '—' ?></td>
 <td><?= e(finishing_label($u['finishing'])) ?></td>
 <td><?= $u['price_from'] !== null ? e(format_price((float)$u['price_from'])) : '—' ?></td>
+<td>
+  <form method="post" style="display:inline" onsubmit="return confirm('<?= e($lang === 'ar' ? 'حذف الوحدة؟' : 'Delete unit?') ?>')">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="delete_unit">
+    <input type="hidden" name="unit_id" value="<?= (int)$u['id'] ?>">
+    <button type="submit" class="btn btn-outline btn-sm"><?= e($lang === 'ar' ? 'حذف' : 'Delete') ?></button>
+  </form>
+</td>
 </tr>
 <?php endforeach; ?>
 </tbody>
 </table>
 <?php endif; ?>
 
-<form id="unit-form" method="post" action="<?= e(url('/dashboard/units.php')) ?>" class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:26px">
+<form id="unit-form" method="post" action="<?= e(url('/dashboard/units.php')) ?>" class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:26px;background:var(--surface);border:1px solid var(--line);padding:18px;border-radius:10px">
 <?= csrf_field() ?>
 <input type="hidden" name="action" value="add_unit">
 <h3 style="grid-column:1/-1;margin:0;color:var(--forest)"><?= e(t('add_unit')) ?></h3>
-<p class="muted" style="grid-column:1/-1;margin:0"><?= e($lang === 'ar' ? 'الاسم + المواصفات في نفس الخطوة' : 'Name + specs in one step') ?></p>
 <div class="field" style="grid-column:1/-1">
 <label><?= e(t('location')) ?></label>
 <select class="select" name="area_id" required>
@@ -105,15 +156,9 @@ require __DIR__ . '/../includes/header.php';
 <?php endforeach; ?>
 </select>
 </div>
-<div class="field"><label><?= e($lang === 'ar' ? 'اسم الوحدة' : 'Unit name') ?> AR</label><input class="input" name="name_ar" required placeholder="<?= e($lang === 'ar' ? 'مثال: شقة 3 غرف — برج أ' : 'e.g. 3BR — Tower A') ?>"></div>
+<div class="field"><label><?= e($lang === 'ar' ? 'اسم الوحدة' : 'Unit name') ?> AR</label><input class="input" name="name_ar" required></div>
 <div class="field"><label>EN</label><input class="input" name="name_en"></div>
-<div class="field">
-<label><?= e($lang === 'ar' ? 'نوع الوحدة' : 'Unit type') ?></label>
-<input class="input" name="unit_type" list="unitTypeList" placeholder="<?= e($lang === 'ar' ? 'شقة / محل / مكتب…' : 'Apartment / shop…') ?>">
-<datalist id="unitTypeList">
-<option value="شقة"><option value="فيلا"><option value="دوبلكس"><option value="محل"><option value="مكتب"><option value="استوديو">
-</datalist>
-</div>
+<div class="field"><label><?= e($lang === 'ar' ? 'نوع الوحدة' : 'Unit type') ?></label><input class="input" name="unit_type"></div>
 <div class="field"><label><?= e(t('area_sqm')) ?></label><input class="input" type="number" step="0.01" name="area_sqm"></div>
 <div class="field"><label><?= e(t('rooms')) ?></label><input class="input" type="number" name="rooms" min="0"></div>
 <div class="field"><label><?= e(t('baths')) ?></label><input class="input" type="number" name="bathrooms" min="0"></div>
@@ -122,20 +167,14 @@ require __DIR__ . '/../includes/header.php';
 <label><?= e($lang === 'ar' ? 'التشطيب' : 'Finishing') ?></label>
 <select class="select" name="finishing">
 <option value="semi"><?= e(t('finish_semi')) ?></option>
-              <option value="standard" <?= ($unit['finishing'] ?? 'unknown') === 'standard' ? 'selected' : '' ?>><?= e(t('finish_standard')) ?></option>
+<option value="standard"><?= e(t('finish_standard')) ?></option>
 <option value="lux"><?= e(t('finish_lux')) ?></option>
 </select>
 </div>
 <div class="field"><label><?= e($lang === 'ar' ? 'السعر من (اختياري)' : 'Price from (optional)') ?></label><input class="input" type="number" name="price_from" min="0"></div>
 <div class="field" style="align-self:end"><label><input type="checkbox" name="has_elevator" value="1"> <?= e($lang === 'ar' ? 'أسانسير' : 'Elevator') ?></label></div>
-<div class="field" style="grid-column:1/-1">
-<label><?= e($lang === 'ar' ? 'مميزات سريعة' : 'Quick features') ?></label>
-<input class="input" name="features_ar" placeholder="<?= e($lang === 'ar' ? 'واجهة، بحري، قرب خدمات…' : 'Front-facing, sea view, near services…') ?>">
-</div>
-<div class="field" style="grid-column:1/-1">
-<label><?= e($lang === 'ar' ? 'وصف مختصر' : 'Short description') ?></label>
-<textarea class="input" name="description_ar" rows="3"></textarea>
-</div>
+<div class="field" style="grid-column:1/-1"><label><?= e($lang === 'ar' ? 'مميزات سريعة' : 'Quick features') ?></label><input class="input" name="features_ar"></div>
+<div class="field" style="grid-column:1/-1"><label><?= e($lang === 'ar' ? 'وصف مختصر' : 'Short description') ?></label><textarea class="input" name="description_ar" rows="3"></textarea></div>
 <div style="grid-column:1/-1"><button class="btn" type="submit"><?= e(t('save')) ?></button></div>
 </form>
 </div>

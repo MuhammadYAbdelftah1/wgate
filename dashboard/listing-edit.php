@@ -1,18 +1,25 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/bootstrap.php';
-require_login();
-require_role(['admin', 'owner', 'marketer', 'office', 'developer', 'seeker']);
+require_publisher();
 
 $user = auth_user();
 $lang = current_lang();
 $id = (int)($_GET['id'] ?? 0);
-$isAdmin = ($user['role'] ?? '') === 'admin';
+$isAdmin = is_admin_user($user);
+$uid = (int)$user['id'];
 
-$stmt = db()->prepare("SELECT l.*, p.area_id, p.property_type_id, p.area_sqm, p.rooms, p.bathrooms, p.floor_no, p.has_elevator, p.finishing, p.reception_pieces, p.frontage_m, p.is_furnished, p.lat, p.lng, p.id AS property_id
-  FROM listings l JOIN properties p ON p.id=l.property_id
-          WHERE l.id=? AND (? OR l.publisher_user_id=?) LIMIT 1");
-          $stmt->execute([$id, $isAdmin ? 1 : 0, (int)$user['id']]);
+if ($isAdmin) {
+    $stmt = db()->prepare("SELECT l.*, p.area_id, p.property_type_id, p.area_sqm, p.rooms, p.bathrooms, p.floor_no, p.has_elevator, p.finishing, p.reception_pieces, p.frontage_m, p.is_furnished, p.lat, p.lng, p.id AS property_id
+      FROM listings l JOIN properties p ON p.id=l.property_id
+      WHERE l.id=? LIMIT 1");
+    $stmt->execute([$id]);
+} else {
+    $stmt = db()->prepare("SELECT l.*, p.area_id, p.property_type_id, p.area_sqm, p.rooms, p.bathrooms, p.floor_no, p.has_elevator, p.finishing, p.reception_pieces, p.frontage_m, p.is_furnished, p.lat, p.lng, p.id AS property_id
+      FROM listings l JOIN properties p ON p.id=l.property_id
+      WHERE l.id=? AND l.publisher_user_id=? LIMIT 1");
+    $stmt->execute([$id, $uid]);
+}
 $row = $stmt->fetch();
 if (!$row) {
     flash('error', t('no_results'));
@@ -54,19 +61,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
 
         $newStatus = in_array($row['status'], ['published', 'paused'], true) ? 'pending' : $row['status'];
-        $pdo->prepare('UPDATE listings SET deal_type=?, price=?, rent_period=?, title_ar=?, title_en=?, description_ar=?, contact_phone=?, contact_whatsapp=?, status=? WHERE id=?')
-            ->execute([
-                $deal,
-                $price,
-                $deal === 'rent' ? ($_POST['rent_period'] ?? 'month') : 'none',
-                trim($_POST['title_ar'] ?? ''),
-                trim($_POST['title_en'] ?? '') ?: null,
-                trim($_POST['description_ar'] ?? ''),
-                trim($_POST['contact_phone'] ?? '') ?: null,
-                trim($_POST['contact_whatsapp'] ?? '') ?: null,
-                $newStatus,
-                $id,
-            ]);
+        if ($isAdmin) {
+            $pdo->prepare('UPDATE listings SET deal_type=?, price=?, rent_period=?, title_ar=?, title_en=?, description_ar=?, contact_phone=?, contact_whatsapp=?, status=? WHERE id=?')
+                ->execute([
+                    $deal,
+                    $price,
+                    $deal === 'rent' ? ($_POST['rent_period'] ?? 'month') : 'none',
+                    trim($_POST['title_ar'] ?? ''),
+                    trim($_POST['title_en'] ?? '') ?: null,
+                    trim($_POST['description_ar'] ?? ''),
+                    trim($_POST['contact_phone'] ?? '') ?: null,
+                    trim($_POST['contact_whatsapp'] ?? '') ?: null,
+                    $newStatus,
+                    $id,
+                ]);
+        } else {
+            $pdo->prepare('UPDATE listings SET deal_type=?, price=?, rent_period=?, title_ar=?, title_en=?, description_ar=?, contact_phone=?, contact_whatsapp=?, status=? WHERE id=? AND publisher_user_id=?')
+                ->execute([
+                    $deal,
+                    $price,
+                    $deal === 'rent' ? ($_POST['rent_period'] ?? 'month') : 'none',
+                    trim($_POST['title_ar'] ?? ''),
+                    trim($_POST['title_en'] ?? '') ?: null,
+                    trim($_POST['description_ar'] ?? ''),
+                    trim($_POST['contact_phone'] ?? '') ?: null,
+                    trim($_POST['contact_whatsapp'] ?? '') ?: null,
+                    $newStatus,
+                    $id,
+                    $uid,
+                ]);
+        }
 
         if ((float)$row['price'] !== $price) {
             $pdo->prepare('INSERT INTO price_history (property_id, listing_id, price, deal_type, note) VALUES (?, ?, ?, ?, ?)')

@@ -122,6 +122,34 @@ function current_user_id(): int
   return (int)($user['id'] ?? 0);
 }
 
+/** Roles allowed to create/manage their own listings, units, and banners. */
+function publisher_roles(): array
+{
+    return ['owner', 'marketer', 'office', 'developer'];
+}
+
+function is_publisher(?array $user = null): bool
+{
+    $user = $user ?? auth_user();
+    $role = (string)($user['role'] ?? '');
+    return $role === 'admin' || in_array($role, publisher_roles(), true);
+}
+
+function require_publisher(): void
+{
+    require_login();
+    if (!is_publisher()) {
+        flash('error', current_lang() === 'ar' ? 'هذه الصفحة للناشرين فقط' : 'Publishers only');
+        redirect('/dashboard/favorites.php');
+    }
+}
+
+function is_admin_user(?array $user = null): bool
+{
+    $user = $user ?? auth_user();
+    return ($user['role'] ?? '') === 'admin';
+}
+
 function flash(string $type, string $message): void
 {
     $_SESSION['flash'] = ['type' => $type, 'message' => $message];

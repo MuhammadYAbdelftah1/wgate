@@ -11,9 +11,23 @@ if ($areaId <= 0) {
 
 try {
     $lang = current_lang();
-    $stmt = db()->prepare('SELECT id, name_ar, name_en, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, features_ar
-      FROM units WHERE area_id=? AND is_active=1 ORDER BY sort_order, id');
-    $stmt->execute([$areaId]);
+    $user = auth_user();
+    $sql = 'SELECT id, name_ar, name_en, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, features_ar
+      FROM units WHERE area_id=? AND is_active=1';
+    $params = [$areaId];
+    if ($user && ($user['role'] ?? '') === 'admin') {
+        // admin: all units in area
+    } elseif ($user && is_publisher($user)) {
+        $sql .= ' AND owner_user_id = ?';
+        $params[] = (int)$user['id'];
+    } else {
+        // Guests / seekers: no private catalog
+        echo '[]';
+        exit;
+    }
+    $sql .= ' ORDER BY sort_order, id';
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
     $rows = $stmt->fetchAll();
     $out = array_map(static function ($r) use ($lang) {
         $label = $lang === 'en' ? $r['name_en'] : $r['name_ar'];

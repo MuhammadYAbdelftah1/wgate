@@ -1,13 +1,12 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../includes/bootstrap.php';
-require_login();
+require_publisher();
 $user = auth_user();
-require_role(['admin', 'owner', 'marketer', 'office', 'developer', 'seeker']);
 $pdo = db();
 $lang = current_lang();
 $uid = current_user_id();
-$isAdmin = user_has_role('admin');
+$isAdmin = is_admin_user($user);
 $placements = banner_placements();
 $packages = banner_packages();
 $statusLabels = [

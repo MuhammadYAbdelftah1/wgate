@@ -1,8 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/bootstrap.php';
-require_login();
-require_role(['admin', 'owner', 'marketer', 'office', 'developer', 'seeker']);
+require_publisher();
 
 $user = auth_user();
 $lang = current_lang();

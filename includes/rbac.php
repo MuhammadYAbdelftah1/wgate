@@ -26,7 +26,6 @@ function permissions_map(): array
             'listings.feature',
             'reports.handle',
             'duplicates.merge',
-        ['perm' => 'listings.review', 'href' => '/admin/price-alerts.php', 'label' => t('admin_price_alerts'), 'badge' => 'price_conflicts'],
         ],
         'content' => [
             'stats.view',
@@ -85,6 +84,7 @@ function admin_nav_items(): array
         ['perm' => 'stats.view', 'href' => '/admin/index.php', 'label' => t('admin_stats')],
         ['perm' => 'listings.review', 'href' => '/admin/listings.php', 'label' => t('admin_listings')],
         ['perm' => 'listings.review', 'href' => '/admin/leads.php', 'label' => t('admin_leads')],
+        ['perm' => 'listings.review', 'href' => '/admin/price-alerts.php', 'label' => t('admin_price_alerts'), 'badge' => 'price_conflicts'],
         ['perm' => 'users.manage', 'href' => '/admin/users.php', 'label' => t('admin_users')],
         ['perm' => 'areas.manage', 'href' => '/admin/areas.php', 'label' => t('admin_areas')],
         ['perm' => 'units.manage', 'href' => '/admin/units.php', 'label' => t('admin_units')],
