@@ -12,7 +12,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
     if ($areaId <= 0 || $nameAr === '') {
         flash('error', $lang === 'ar' ? 'اختر المنطقة واكتب اسم الوحدة.' : 'Choose an area and type the unit name.');
     } else {
-        $stmt = $pdo->prepare("INSERT INTO units (area_id, owner_user_id, name_ar, name_en, is_active, sort_order, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, description_ar, features_ar) VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        [$lat, $lng] = parse_lat_lng_from_post();
+        $stmt = $pdo->prepare("INSERT INTO units (area_id, owner_user_id, name_ar, name_en, is_active, sort_order, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, description_ar, features_ar, lat, lng, address_text) VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
         $stmt->execute([
             $areaId,
             (int)auth_user()['id'],
@@ -28,6 +29,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '')
             ($_POST['price_from'] ?? '') !== '' ? (float)$_POST['price_from'] : null,
             trim((string)($_POST['description_ar'] ?? '')) ?: null,
             trim((string)($_POST['features_ar'] ?? '')) ?: null,
+            $lat,
+            $lng,
+            trim((string)($_POST['address_text'] ?? '')) ?: null,
         ]);
         flash('success', $lang === 'ar' ? 'تمت إضافة الوحدة.' : 'Unit added.');
     }
@@ -71,6 +75,7 @@ require __DIR__ . '/../includes/header.php';
 <th><?= e($lang === 'ar' ? 'الدور' : 'Floor') ?></th>
 <th><?= e($lang === 'ar' ? 'التشطيب' : 'Finishing') ?></th>
 <th><?= e($lang === 'ar' ? 'السعر من' : 'Price from') ?></th>
+<th><?= e($lang === 'ar' ? 'الموقع' : 'Map') ?></th>
 </tr></thead>
 <tbody>
 <?php foreach ($units as $u): ?>
@@ -84,6 +89,7 @@ require __DIR__ . '/../includes/header.php';
 <td><?= $u['floor_no'] !== null ? (int)$u['floor_no'] : '—' ?></td>
 <td><?= e(finishing_label($u['finishing'])) ?></td>
 <td><?= $u['price_from'] !== null ? e(format_price((float)$u['price_from'])) : '—' ?></td>
+<td><?= (!empty($u['lat']) && !empty($u['lng'])) ? ($lang === 'ar' ? 'محدد' : 'Set') : '—' ?></td>
 </tr>
 <?php endforeach; ?>
 </tbody>
@@ -134,6 +140,9 @@ require __DIR__ . '/../includes/header.php';
 <div class="field" style="grid-column:1/-1">
 <label><?= e($lang === 'ar' ? 'وصف مختصر' : 'Short description') ?></label>
 <textarea class="input" name="description_ar" rows="3"></textarea>
+</div>
+<div style="grid-column:1/-1">
+<?php render_unit_map_picker(); ?>
 </div>
 <div style="grid-column:1/-1"><button class="btn" type="submit"><?= e(t('save')) ?></button></div>
 </form>

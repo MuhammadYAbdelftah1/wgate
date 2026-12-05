@@ -8,6 +8,8 @@ require_once __DIR__.'/rbac.php';
 require_once __DIR__.'/listings_repo.php';
 require_once __DIR__.'/security.php';
 require_once __DIR__.'/i18n_auto.php';
+require_once __DIR__.'/unit_location.php';
+ensure_units_location_columns();
 // Auto-translate Arabic listing/unit/area content to English on save.
 // i18n_autofill_post() only fills English fields that are empty, and never
 // overwrites English text a user typed manually.

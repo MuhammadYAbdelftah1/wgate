@@ -234,9 +234,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error) {
             if (!in_array($finishing, ['none', 'semi', 'standard', 'full', 'lux', 'unknown'], true)) {
                 $finishing = 'semi';
             }
+            [$lat, $lng] = parse_lat_lng_from_post();
             $pdo->prepare(
-                'INSERT INTO units (area_id, owner_user_id, name_ar, name_en, is_active, sort_order, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, description_ar, features_ar)
-                 VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO units (area_id, owner_user_id, name_ar, name_en, is_active, sort_order, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, description_ar, features_ar, lat, lng, address_text)
+                 VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([
                 $areaId,
                 $uid,
@@ -252,6 +253,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error) {
                 ($_POST['price_from'] ?? '') !== '' ? (float)$_POST['price_from'] : null,
                 trim((string)($_POST['description_ar'] ?? '')) ?: null,
                 trim((string)($_POST['features_ar'] ?? '')) ?: null,
+                $lat,
+                $lng,
+                trim((string)($_POST['address_text'] ?? '')) ?: null,
             ]);
             $flow['unit_id'] = (int)$pdo->lastInsertId();
             if ($goal === 'unit') {
@@ -285,13 +289,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error) {
                 $finishing = 'semi';
             }
 
+            $propLat = isset($unit['lat']) && $unit['lat'] !== null && $unit['lat'] !== '' ? (float)$unit['lat'] : null;
+            $propLng = isset($unit['lng']) && $unit['lng'] !== null && $unit['lng'] !== '' ? (float)$unit['lng'] : null;
+
             $pdo->beginTransaction();
             $propertyCode = generate_code('PR');
             $listingCode = generate_code('LS');
 
             $pdo->prepare(
-                'INSERT INTO properties (property_code, owner_user_id, area_id, unit_id, property_type_id, title_ar, title_en, description_ar, description_en, area_sqm, rooms, bathrooms, floor_no, has_elevator, finishing, lat, lng, reception_pieces, frontage_m, is_furnished)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO properties (property_code, owner_user_id, area_id, unit_id, property_type_id, title_ar, title_en, description_ar, description_en, address_ar, area_sqm, rooms, bathrooms, floor_no, has_elevator, finishing, lat, lng, reception_pieces, frontage_m, is_furnished)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([
                 $propertyCode,
                 $uid,
@@ -302,14 +309,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error) {
                 trim((string)($_POST['title_en'] ?? '')) ?: null,
                 trim((string)($_POST['description_ar'] ?? '')) ?: ($unit['description_ar'] ?? null),
                 trim((string)($_POST['description_en'] ?? '')) ?: null,
+                trim((string)($unit['address_text'] ?? '')) ?: null,
                 ($_POST['area_sqm'] ?? '') !== '' ? (float)$_POST['area_sqm'] : ($unit['area_sqm'] ?? null),
                 ($_POST['rooms'] ?? '') !== '' ? (int)$_POST['rooms'] : ($unit['rooms'] ?? null),
                 ($_POST['bathrooms'] ?? '') !== '' ? (int)$_POST['bathrooms'] : ($unit['bathrooms'] ?? null),
                 ($_POST['floor_no'] ?? '') !== '' ? (int)$_POST['floor_no'] : ($unit['floor_no'] ?? null),
                 !empty($_POST['has_elevator']) ? 1 : (int)($unit['has_elevator'] ?? 0),
                 $finishing,
-                ($_POST['lat'] ?? '') !== '' ? (float)$_POST['lat'] : null,
-                ($_POST['lng'] ?? '') !== '' ? (float)$_POST['lng'] : null,
+                $propLat,
+                $propLng,
                 ($_POST['reception_pieces'] ?? '') !== '' ? (int)$_POST['reception_pieces'] : null,
                 ($_POST['frontage_m'] ?? '') !== '' ? (float)$_POST['frontage_m'] : null,
                 ($_POST['is_furnished'] ?? '') !== '' ? (int)$_POST['is_furnished'] : null,
@@ -547,6 +555,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="field"><label><?= e($lang === 'ar' ? 'السعر من' : 'Price from') ?></label><input class="input" type="number" name="price_from" min="0"></div>
             <div class="field" style="align-self:end"><label><input type="checkbox" name="has_elevator" value="1"> <?= e($lang === 'ar' ? 'أسانسير' : 'Elevator') ?></label></div>
             <div class="field" style="grid-column:1/-1"><label><?= e($lang === 'ar' ? 'وصف مختصر' : 'Short description') ?></label><textarea class="textarea" name="description_ar" rows="3"></textarea></div>
+            <div style="grid-column:1/-1"><?php render_unit_map_picker(); ?></div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             <a class="btn btn-outline" href="<?= e(url('/dashboard/add-flow.php?step=2')) ?>"><?= e($lang === 'ar' ? 'السابق' : 'Back') ?></a>

@@ -147,6 +147,30 @@ if ($areaId) {
     $area = $a->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
+/* Map coordinates: property first, else linked unit location */
+$mapLat = null;
+$mapLng = null;
+$unitAddress = '';
+if (isset($property['lat'], $property['lng']) && $property['lat'] !== null && $property['lng'] !== null && $property['lat'] !== '' && $property['lng'] !== '') {
+    $mapLat = (float)$property['lat'];
+    $mapLng = (float)$property['lng'];
+}
+if (($mapLat === null || $mapLng === null) && !empty($property['unit_id'])) {
+    try {
+        $uu = $pdo->prepare('SELECT lat, lng, address_text FROM units WHERE id = ?');
+        $uu->execute([(int)$property['unit_id']]);
+        $unitLoc = $uu->fetch(PDO::FETCH_ASSOC) ?: null;
+        if ($unitLoc) {
+            $unitAddress = (string)($unitLoc['address_text'] ?? '');
+            if ($unitLoc['lat'] !== null && $unitLoc['lng'] !== null && $unitLoc['lat'] !== '' && $unitLoc['lng'] !== '') {
+                $mapLat = (float)$unitLoc['lat'];
+                $mapLng = (float)$unitLoc['lng'];
+            }
+        }
+    } catch (Throwable $ignored) {
+    }
+}
+
 /* Publisher */
 $publisher = null;
 if (!empty($listing['publisher_user_id'])) {
@@ -506,6 +530,19 @@ require __DIR__ . '/includes/header.php';
                     <div class="wg-detail-desc"><?= nl2br(e($desc)) ?></div>
                 <?php endif; ?>
             </section>
+
+            <!-- Map: unit / property location (Leaflet + OpenStreetMap, free) -->
+            <?php if ($mapLat !== null && $mapLng !== null): ?>
+                <?php
+                if (!function_exists('render_unit_map_viewer')) {
+                    require_once __DIR__ . '/includes/unit_location.php';
+                }
+                if ($unitAddress !== '' && empty($address)) {
+                    echo '<p class="muted" style="margin:0 0 8px">' . e($unitAddress) . '</p>';
+                }
+                render_unit_map_viewer($mapLat, $mapLng, $title, ['id' => 'listingMap']);
+                ?>
+            <?php endif; ?>
 
             <!-- 5. Price analysis -->
             <section class="wg-card wg-analysis">

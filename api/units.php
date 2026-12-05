@@ -12,7 +12,7 @@ if ($areaId <= 0) {
 try {
     $lang = current_lang();
     $user = auth_user();
-    $sql = 'SELECT id, name_ar, name_en, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, features_ar
+    $sql = 'SELECT id, name_ar, name_en, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, features_ar, lat, lng, address_text
       FROM units WHERE area_id=? AND is_active=1';
     $params = [$areaId];
     if ($user && ($user['role'] ?? '') === 'admin') {
@@ -54,6 +54,9 @@ try {
             'finishing' => $r['finishing'] ?? 'unknown',
             'has_elevator' => (int)($r['has_elevator'] ?? 0),
             'price_from' => $r['price_from'] !== null ? (float)$r['price_from'] : null,
+            'lat' => isset($r['lat']) && $r['lat'] !== null ? (float)$r['lat'] : null,
+            'lng' => isset($r['lng']) && $r['lng'] !== null ? (float)$r['lng'] : null,
+            'address_text' => $r['address_text'] ?? null,
         ];
     }, $rows);
     echo json_encode($out, JSON_UNESCAPED_UNICODE);

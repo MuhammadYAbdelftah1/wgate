@@ -19,6 +19,9 @@ try {
         'price_from' => "DECIMAL(14,2) NULL DEFAULT NULL",
         'description_ar' => "TEXT NULL",
         'features_ar' => "VARCHAR(500) NULL DEFAULT NULL",
+        'lat' => "DECIMAL(10,7) NULL DEFAULT NULL",
+        'lng' => "DECIMAL(10,7) NULL DEFAULT NULL",
+        'address_text' => "VARCHAR(255) NULL DEFAULT NULL",
     ];
     foreach ($cols as $name => $def) {
         $exists = $pdo->query("SHOW COLUMNS FROM units LIKE " . $pdo->quote($name))->fetch();

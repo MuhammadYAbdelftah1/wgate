@@ -180,8 +180,7 @@ require __DIR__ . '/../includes/header.php';
       <div class="field">
         <label><input type="checkbox" name="has_elevator" value="1"> <?= e($lang === 'ar' ? 'أسانسير' : 'Elevator') ?></label>
       </div>
-      <div class="field"><label>Lat</label><input class="input" name="lat" placeholder="30.587"></div>
-      <div class="field"><label>Lng</label><input class="input" name="lng" placeholder="31.502"></div>
+      <div style="grid-column:1/-1"><?php render_unit_map_picker(); ?></div>
       <div class="field"><label><?= e(t('phone')) ?></label><input class="input" name="contact_phone" value="<?= e($user['phone'] ?? '') ?>"></div>
       <div class="field"><label>WhatsApp</label><input class="input" name="contact_whatsapp"></div>
       <div class="field" style="grid-column:1/-1">
@@ -244,6 +243,19 @@ require __DIR__ . '/../includes/header.php';
     setIfEmpty('price', row.price_from);
     const elev = document.querySelector('[name="has_elevator"]');
     if (elev && row.has_elevator) elev.checked = true;
+    const latEl = document.querySelector('.unit-map-lat');
+    const lngEl = document.querySelector('.unit-map-lng');
+    const addrEl = document.querySelector('.unit-map-address');
+    if (latEl && lngEl && row.lat != null && row.lng != null) {
+      latEl.value = row.lat;
+      lngEl.value = row.lng;
+      const picker = document.querySelector('[data-unit-map-picker]');
+      if (picker) {
+        picker.dataset.lat = String(row.lat);
+        picker.dataset.lng = String(row.lng);
+      }
+      if (addrEl && row.address_text && !addrEl.value) addrEl.value = row.address_text;
+    }
   };
   area.addEventListener('change', load);
   unit.addEventListener('change', applyUnit);
