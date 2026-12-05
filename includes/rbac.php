@@ -81,18 +81,25 @@ function require_admin_access(): void
 function admin_nav_items(): array
 {
     return [
-        ['perm' => 'stats.view', 'href' => '/admin/index.php', 'label' => t('admin_stats')],
+        ['perm' => 'stats.view', 'href' => '/admin/index.php', 'label' => t('home')],
+        [
+            'perm' => 'units.manage',
+            'href' => '/admin/units.php',
+            'label' => t('admin_units'),
+            'children' => [
+                ['perm' => 'areas.manage', 'href' => '/admin/areas.php', 'label' => t('admin_areas')],
+                ['perm' => 'types.manage', 'href' => '/admin/types.php', 'label' => t('admin_types')],
+                ['perm' => 'projects.review', 'href' => '/admin/projects.php', 'label' => t('nav_projects')],
+            ],
+        ],
         ['perm' => 'listings.review', 'href' => '/admin/listings.php', 'label' => t('admin_listings')],
         ['perm' => 'listings.review', 'href' => '/admin/leads.php', 'label' => t('admin_leads')],
-        ['perm' => 'listings.review', 'href' => '/admin/price-alerts.php', 'label' => t('admin_price_alerts'), 'badge' => 'price_conflicts'],
+        ['perm' => 'listings.review', 'href' => '/admin/price-alerts.php', 'label' => t('admin_alerts'), 'badge' => 'price_conflicts'],
+        ['perm' => 'banners.manage', 'href' => '/admin/banners.php', 'label' => t('admin_banners')],
+        ['perm' => 'stats.view', 'href' => '/admin/index.php', 'label' => t('admin_stats')],
         ['perm' => 'users.manage', 'href' => '/admin/users.php', 'label' => t('admin_users')],
-        ['perm' => 'areas.manage', 'href' => '/admin/areas.php', 'label' => t('admin_areas')],
-        ['perm' => 'units.manage', 'href' => '/admin/units.php', 'label' => t('admin_units')],
-        ['perm' => 'types.manage', 'href' => '/admin/types.php', 'label' => t('admin_types')],
         ['perm' => 'duplicates.merge', 'href' => '/admin/duplicates.php', 'label' => t('admin_duplicates')],
         ['perm' => 'reports.handle', 'href' => '/admin/reports.php', 'label' => t('admin_reports')],
-        ['perm' => 'banners.manage', 'href' => '/admin/banners.php', 'label' => t('admin_banners')],
-        ['perm' => 'projects.review', 'href' => '/admin/projects.php', 'label' => t('nav_projects')],
     ];
 }
 

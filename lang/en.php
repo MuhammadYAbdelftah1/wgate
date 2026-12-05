@@ -177,6 +177,7 @@ return [
     'pause' => 'Pause',
     'feature' => 'Feature',
     'building_tomorrow' => 'Building a better tomorrow',
+    'admin_alerts' => 'Alerts',
     'admin_price_alerts' => 'Price difference alerts for the same property',
     'price_alerts_intro' => 'The following properties have two or more active listings for the same deal type at different prices. These alerts are for review only and never block publishing.',
     'price_alerts_none' => 'No price differences at the moment.',
