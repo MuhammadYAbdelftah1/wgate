@@ -164,11 +164,11 @@ if (file_exists(__DIR__ . '/../includes/header.php')) include __DIR__ . '/../inc
 <style>
 .wg-wrap{max-width:1100px;margin:0 auto;padding:16px}
 .wg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.wg-tabs a{padding:10px 18px;border-radius:999px;background:#f3ead3;color:#23402f;text-decoration:none;font-weight:700}
-.wg-tabs a.on{background:#14532d;color:#fff}
+.wg-tabs a{padding:10px 18px;border-radius:999px;background:#fff;border:1px solid #cfd8cf;color:#23402f;text-decoration:none;font-weight:700;box-shadow:0 1px 2px rgba(5,43,29,.06)}
+.wg-tabs a.on{background:#14532d;color:#fff;border-color:#14532d}
 .wg-add{display:inline-block;background:#c9a227;color:#1c2a1e;padding:12px 22px;border-radius:12px;font-weight:800;text-decoration:none;font-size:18px}
 .wg-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
-.wg-stat{background:#fffdf6;border:1px solid #e5d9b8;border-radius:14px;padding:16px;text-align:center}
+.wg-stat{background:#fff;border:1px solid #cfd8cf;border-radius:14px;padding:16px;text-align:center;box-shadow:0 4px 14px rgba(5,43,29,.06)}
 .wg-stat b{font-size:30px;color:#14532d;display:block}
 .wg-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .wg-chips a{padding:8px 14px;border-radius:999px;background:#eee;color:#333;text-decoration:none;font-weight:700}
@@ -179,7 +179,7 @@ if (file_exists(__DIR__ . '/../includes/header.php')) include __DIR__ . '/../inc
 .wg-act{background:#c9a227;color:#1c2a1e;border:0;padding:8px 14px;border-radius:8px;font-weight:800;cursor:pointer;text-decoration:none}
 .wg-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
 .wg-card{background:#14532d;color:#fff;border-radius:14px;padding:20px 10px;text-align:center;font-size:19px;font-weight:800;text-decoration:none}
-.wg-tip{background:#fdf6dd;border:1px solid #e5d9b8;border-radius:14px;padding:16px;margin:16px 0}
+.wg-tip{background:#fff;border:1px solid #cfd8cf;border-radius:14px;padding:16px;margin:16px 0;box-shadow:0 4px 14px rgba(5,43,29,.06)}
 </style>
 
 <div class="wg-wrap" dir="rtl">

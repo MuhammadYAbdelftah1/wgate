@@ -8,11 +8,13 @@
   --gold: #A37F48;
   --champagne: #C6A56F;
   --ivory: #FAF7EE;
+  --page-bg: #DDE5DC;
+  --surface: #ffffff;
   --charcoal: #232B27;
   --white: #ffffff;
-  --line: rgba(18, 57, 40, 0.12);
-  --shadow: 0 10px 30px rgba(5, 43, 29, 0.08);
-  --shadow-lift: 0 16px 40px rgba(5, 43, 29, 0.14);
+  --line: rgba(18, 57, 40, 0.14);
+  --shadow: 0 10px 30px rgba(5, 43, 29, 0.1);
+  --shadow-lift: 0 16px 40px rgba(5, 43, 29, 0.16);
   --radius-btn: 2px;
   --radius-card: 6px;
   --space-1: 4px;
@@ -33,7 +35,7 @@
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  background: var(--ivory);
+  background: var(--page-bg);
   color: var(--charcoal);
   font-family: var(--font-ar);
   line-height: 1.7;
@@ -130,9 +132,10 @@ html[lang="ar"] .price { font-family: var(--font-ar); font-weight: 600; }
   top: 0;
   z-index: 50;
   height: var(--header-h);
-  background: rgba(250, 247, 238, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(5, 43, 29, 0.04);
 }
 .header-inner {
   height: 100%;
@@ -339,8 +342,8 @@ html.js .reveal.is-visible {
 }
 
 .property-card {
-  background: var(--white);
-  border: 1px solid transparent;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow: var(--shadow);
@@ -417,19 +420,27 @@ html.js .reveal.is-visible {
 .value-card h3 { margin: 0 0 8px; font-size: 1.15rem; }
 .value-card p { margin: 0; color: rgba(250, 247, 238, 0.75); }
 
-/* Area chips */
+/* Area / filter chips */
 .chip-cloud { display: flex; flex-wrap: wrap; gap: 10px; }
 .chip {
   display: inline-flex;
+  align-items: center;
   padding: 8px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-btn);
-  background: var(--white);
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--forest);
   font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(5, 43, 29, 0.06);
   transition: all 0.25s var(--ease);
 }
-.chip:hover, .chip.active {
+.chip:hover {
+  border-color: var(--forest);
+  background: var(--ivory);
+  color: var(--forest);
+}
+.chip.active {
   background: var(--forest);
   color: var(--ivory);
   border-color: var(--forest);
@@ -486,14 +497,15 @@ html.js .reveal.is-visible {
   place-items: center;
   padding: 40px 16px;
   background:
-    radial-gradient(circle at top, rgba(163, 127, 72, 0.12), transparent 40%),
-    var(--ivory);
+    radial-gradient(circle at top, rgba(163, 127, 72, 0.14), transparent 42%),
+    var(--page-bg);
 }
 .auth-card {
   width: min(100%, 460px);
-  background: var(--white);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 10px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lift);
   padding: 32px;
   display: grid;
   gap: 16px;
@@ -503,10 +515,13 @@ html.js .reveal.is-visible {
   color: var(--forest);
   font-size: 1.6rem;
 }
-.panel-layout {
+.panel-layout,
+.panel.admin,
+.panel {
   display: grid;
   grid-template-columns: 240px 1fr;
   min-height: calc(100vh - var(--header-h));
+  background: var(--page-bg);
 }
 .panel-side {
   background: var(--emerald);
@@ -524,7 +539,10 @@ html.js .reveal.is-visible {
   background: rgba(198, 165, 111, 0.16);
   color: var(--champagne);
 }
-.panel-main { padding: 28px; }
+.panel-main {
+  padding: 28px;
+  background: var(--page-bg);
+}
 .panel-main h1 {
   margin: 0 0 20px;
   color: var(--forest);
@@ -532,7 +550,8 @@ html.js .reveal.is-visible {
 }
 .table-wrap {
   overflow: auto;
-  background: var(--white);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow);
 }
@@ -559,7 +578,8 @@ th {
   margin-bottom: 28px;
 }
 .stat-card {
-  background: var(--white);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   padding: 20px;
   box-shadow: var(--shadow);
@@ -607,7 +627,8 @@ th {
 }
 .gallery-main img { width: 100%; height: 100%; object-fit: cover; }
 .side-card {
-  background: var(--white);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow);
   padding: 22px;
@@ -634,7 +655,8 @@ th {
   grid-template-columns: repeat(5, 1fr) auto;
   gap: 10px;
   padding: 16px;
-  background: var(--white);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow);
   margin-bottom: 28px;
@@ -663,7 +685,8 @@ th {
   gap: 16px;
   align-items: center;
   padding: 16px;
-  background: var(--white);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow);
   margin: 24px 0;
@@ -685,7 +708,7 @@ th {
     position: absolute;
     inset-inline: 0;
     top: var(--header-h);
-    background: var(--ivory);
+    background: var(--surface);
     padding: 16px;
     border-bottom: 1px solid var(--line);
     align-items: stretch;
@@ -695,7 +718,7 @@ th {
     flex-wrap: wrap;
     gap: 8px;
     padding: 0 16px 16px;
-    background: var(--ivory);
+    background: var(--surface);
     position: absolute;
     inset-inline: 0;
     top: calc(var(--header-h) + 180px);
@@ -709,7 +732,7 @@ th {
   .hero-inner { padding-top: 56px; }
 }
 .shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:24px 0;}
-.shortcut-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow);color:var(--charcoal);text-decoration:none;transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease);}
+.shortcut-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow);color:var(--charcoal);text-decoration:none;transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease);}
 .shortcut-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lift);border-color:var(--gold);}
 .shortcut-ico{font-size:32px;line-height:1;}
 .shortcut-t{font-size:20px;font-weight:700;color:var(--forest);}
@@ -739,10 +762,21 @@ th {
 @keyframes gallery-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.gallery-marquee-track{animation:none}}
 
-/* Part E.3 — listing-card Arabic chips. */
+/* Part E.3 — listing-card Arabic chips (scoped; do not override filter .chip). */
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;background:var(--emerald-light);color:var(--forest);border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:600}
-.chip-gold{background:var(--gold);color:#fff}
+.chips .chip,.property-card .chip{
+  display:inline-flex;
+  align-items:center;
+  background:var(--ivory);
+  color:var(--forest);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:3px 10px;
+  font-size:.78rem;
+  font-weight:600;
+  box-shadow:none;
+}
+.chip-gold{background:var(--gold);color:#fff;border-color:var(--gold)}
 
 /* Part E.2 — paid banners (every paid banner carries a visible «إعلان» badge). */
 .paid-banners{display:grid;gap:12px;margin:14px 0}

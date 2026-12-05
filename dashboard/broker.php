@@ -93,8 +93,8 @@ if (file_exists(__DIR__ . '/../includes/header.php')) include __DIR__ . '/../inc
 <style>
 .wg-wrap{max-width:1050px;margin:0 auto;padding:16px}
 .wg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.wg-tabs a{padding:10px 18px;border-radius:999px;background:#f3ead3;color:#23402f;text-decoration:none;font-weight:700}
-.wg-tabs a.on{background:#14532d;color:#fff}
+.wg-tabs a{padding:10px 18px;border-radius:999px;background:#fff;border:1px solid #cfd8cf;color:#23402f;text-decoration:none;font-weight:700;box-shadow:0 1px 2px rgba(5,43,29,.06)}
+.wg-tabs a.on{background:#14532d;color:#fff;border-color:#14532d}
 .wg-alert{background:#fdecec;border:1px solid #e5a3a3;border-radius:12px;padding:12px;margin-bottom:14px}
 .wg-ok{background:#eaf7ee;border:1px solid #a3d9b1;border-radius:12px;padding:12px;margin-bottom:14px}
 table.wg{width:100%;border-collapse:collapse;background:#fff}

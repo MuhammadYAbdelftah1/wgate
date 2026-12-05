@@ -36,8 +36,8 @@ if (file_exists(__DIR__ . '/../includes/header.php')) include __DIR__ . '/../inc
 <style>
 .wg-wrap{max-width:900px;margin:0 auto;padding:16px}
 .wg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.wg-tabs a{padding:10px 18px;border-radius:999px;background:#f3ead3;color:#23402f;text-decoration:none;font-weight:700}
-.wg-tabs a.on{background:#14532d;color:#fff}
+.wg-tabs a{padding:10px 18px;border-radius:999px;background:#fff;border:1px solid #cfd8cf;color:#23402f;text-decoration:none;font-weight:700;box-shadow:0 1px 2px rgba(5,43,29,.06)}
+.wg-tabs a.on{background:#14532d;color:#fff;border-color:#14532d}
 .wg-lead{background:#fff;border:1px solid #e8e2cf;border-radius:12px;padding:14px;margin-bottom:10px}
 .wg-lead b{color:#14532d}
 </style>
