@@ -213,8 +213,8 @@ function render_unit_photos_field(bool $required = false): void
       <label><?= e($lang === 'ar' ? 'صور الوحدة / الجالري' : 'Unit photos / gallery') ?><?= $required ? ' *' : '' ?></label>
       <p class="muted" style="margin:4px 0 8px;font-size:.9rem">
         <?= e($lang === 'ar'
-          ? 'ارفع صورة أو أكثر (JPG / PNG / WebP). أول صورة تبقى الغلاف.'
-          : 'Upload one or more photos (JPG / PNG / WebP). The first becomes the cover.') ?>
+          ? 'ارفع صورة أو أكثر (JPG / PNG / WebP). ترتيب الظهور = ترتيب الرفع: أول صورة تختارها هي الغلاف وتظهر أولًا.'
+          : 'Upload one or more photos (JPG / PNG / WebP). Display order = upload order: the first file you pick is the cover and appears first.') ?>
       </p>
       <input class="input" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple<?= $required ? ' required' : '' ?>>
     </div>
