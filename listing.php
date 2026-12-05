@@ -507,29 +507,19 @@ require __DIR__ . '/includes/header.php';
                         <div class="wg-gallery-placeholder"><?= e(L('لا توجد صور', 'No photos')) ?></div>
                     <?php endif; ?>
                 </div>
-                <?php if (count($media) > 1):
-                    $thumbBtns = [];
-                    foreach ($media as $i => $mm) {
-                        $thumb = function_exists('unit_media_url') ? unit_media_url((string)$mm['file_path']) : media_url((string)$mm['file_path']);
-                        if ($thumb === '') {
-                            $thumb = media_url((string)$mm['file_path']);
-                        }
-                        $thumbBtns[] = ['url' => $thumb, 'active' => $i === 0];
-                    }
-                    // Duplicate set for seamless marquee loop
-                    $marqueeItems = array_merge($thumbBtns, $thumbBtns);
-                ?>
-                    <div class="gallery-marquee wg-gallery-marquee" aria-label="<?= e(L('معرض الصور', 'Photo gallery')) ?>">
-                        <div class="gallery-marquee-track">
-                            <?php foreach ($marqueeItems as $i => $tb): ?>
-                                <button type="button"
-                                        class="gallery-thumb wg-thumb<?= !empty($tb['active']) && $i < count($thumbBtns) ? ' is-active' : '' ?>"
-                                        data-full="<?= e($tb['url']) ?>"
-                                        data-src="<?= e($tb['url']) ?>">
-                                    <img src="<?= e($tb['url']) ?>" alt="">
-                                </button>
-                            <?php endforeach; ?>
-                        </div>
+                <?php if (count($media) > 1): ?>
+                    <div class="wg-gallery-thumbs">
+                        <?php foreach ($media as $i => $mm):
+                            $thumb = function_exists('unit_media_url') ? unit_media_url((string)$mm['file_path']) : media_url((string)$mm['file_path']);
+                            if ($thumb === '') {
+                                $thumb = media_url((string)$mm['file_path']);
+                            }
+                        ?>
+                            <button type="button" class="wg-thumb<?= $i === 0 ? ' is-active' : '' ?>"
+                                    data-full="<?= e($thumb) ?>">
+                                <img src="<?= e($thumb) ?>" alt="">
+                            </button>
+                        <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
             </section>
@@ -781,15 +771,11 @@ require __DIR__ . '/includes/header.php';
 (function () {
     var main = document.getElementById('wgMainImage');
     if (main) {
-        document.querySelectorAll('.wg-gallery .wg-thumb, .wg-gallery .gallery-thumb').forEach(function (btn) {
+        document.querySelectorAll('.wg-gallery .wg-thumb').forEach(function (btn) {
             btn.addEventListener('click', function () {
-                var src = btn.getAttribute('data-full') || btn.getAttribute('data-src');
-                if (src) main.src = src;
-                var match = src;
-                document.querySelectorAll('.wg-gallery .wg-thumb, .wg-gallery .gallery-thumb').forEach(function (b) {
-                    var bsrc = b.getAttribute('data-full') || b.getAttribute('data-src');
-                    b.classList.toggle('is-active', bsrc === match);
-                });
+                main.src = btn.getAttribute('data-full');
+                document.querySelectorAll('.wg-gallery .wg-thumb').forEach(function (b) { b.classList.remove('is-active'); });
+                btn.classList.add('is-active');
             });
         });
     }

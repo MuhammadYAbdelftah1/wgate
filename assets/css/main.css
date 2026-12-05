@@ -998,31 +998,6 @@ img,video{max-width:100%}
 .wg-gallery-placeholder { display: flex; align-items: center; justify-content: center;
   height: 100%; color: #e9e2cf; font-size: 18px; }
 .wg-gallery-thumbs { display: flex; gap: 10px; margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
-.wg-gallery-marquee { margin-top: 12px; border-radius: 12px; background: rgba(18, 57, 40, 0.04); }
-.wg-gallery-marquee .gallery-marquee-track { animation-duration: 28s; }
-.wg-gallery-marquee .gallery-thumb,
-.wg-gallery-marquee .wg-thumb {
-  flex: 0 0 128px;
-  width: 128px;
-  height: 86px;
-  margin-inline-end: 10px;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  padding: 0;
-  cursor: pointer;
-  background: none;
-  overflow: hidden;
-}
-.wg-gallery-marquee .gallery-thumb img,
-.wg-gallery-marquee .wg-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  border-radius: 8px;
-}
-.wg-gallery-marquee .gallery-thumb.is-active,
-.wg-gallery-marquee .wg-thumb.is-active { border-color: #c9a227; }
 .wg-thumb { border: 2px solid transparent; border-radius: 10px; padding: 0; cursor: pointer;
   background: none; flex: 0 0 auto; }
 .wg-thumb img { width: 110px; height: 74px; object-fit: cover; border-radius: 8px; display: block; }
