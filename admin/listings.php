@@ -99,18 +99,22 @@ require __DIR__ . '/../includes/header.php';
             <td><?= e(format_price($r['price'])) ?></td>
             <td><span class="status-pill <?= e($r['status']) ?>"><?= e(status_label($r['status'])) ?></span><?= $r['is_featured'] ? ' ★' : '' ?></td>
             <td>
-              <form method="post" style="display:flex;flex-wrap:wrap;gap:6px">
-                <?= csrf_field() ?>
-                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
-                <?php if ($r['status'] === 'pending'): ?>
-                  <button class="btn btn-primary btn-sm" name="action" value="approve"><?= e(t('approve')) ?></button>
-                  <button class="btn btn-outline btn-sm" name="action" value="reject"><?= e(t('reject')) ?></button>
-                <?php endif; ?>
-                <?php if ($r['status'] === 'published'): ?>
-                  <button class="btn btn-outline btn-sm" name="action" value="pause"><?= e(t('pause')) ?></button>
-                  <button class="btn btn-accent btn-sm" name="action" value="feature"><?= e(t('feature')) ?></button>
-                <?php endif; ?>
-              </form>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <a class="btn btn-outline btn-sm" href="<?= e(url('/listing.php?id=' . (int)$r['id'])) ?>" target="_blank" rel="noopener"><?= e($lang === 'ar' ? 'عرض' : 'View') ?></a>
+                <a class="btn btn-outline btn-sm" href="<?= e(url('/dashboard/listing-edit.php?id=' . (int)$r['id'])) ?>"><?= e($lang === 'ar' ? 'تعديل' : 'Edit') ?></a>
+                <form method="post" style="display:flex;flex-wrap:wrap;gap:6px">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                  <?php if ($r['status'] === 'pending'): ?>
+                    <button class="btn btn-primary btn-sm" name="action" value="approve"><?= e(t('approve')) ?></button>
+                    <button class="btn btn-outline btn-sm" name="action" value="reject"><?= e(t('reject')) ?></button>
+                  <?php endif; ?>
+                  <?php if ($r['status'] === 'published'): ?>
+                    <button class="btn btn-outline btn-sm" name="action" value="pause"><?= e(t('pause')) ?></button>
+                    <button class="btn btn-accent btn-sm" name="action" value="feature"><?= e(t('feature')) ?></button>
+                  <?php endif; ?>
+                </form>
+              </div>
             </td>
           </tr>
         <?php endforeach; ?>

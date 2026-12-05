@@ -5,41 +5,54 @@ require_perm('units.manage');
 $pdo = db();
 $lang = current_lang();
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'add_unit') {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     verify_csrf();
-    $areaId = (int)($_POST['area_id'] ?? 0);
-    $nameAr = trim((string)($_POST['name_ar'] ?? ''));
-    if ($areaId <= 0 || $nameAr === '') {
-        flash('error', $lang === 'ar' ? 'اختر المنطقة واكتب اسم الوحدة.' : 'Choose an area and type the unit name.');
-    } else {
-        [$lat, $lng] = parse_lat_lng_from_post();
-        $stmt = $pdo->prepare("INSERT INTO units (area_id, owner_user_id, name_ar, name_en, is_active, sort_order, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, description_ar, features_ar, lat, lng, address_text) VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([
-            $areaId,
-            (int)auth_user()['id'],
-            $nameAr,
-            trim((string)($_POST['name_en'] ?? '')) ?: null,
-            trim((string)($_POST['unit_type'] ?? '')) ?: null,
-            ($_POST['area_sqm'] ?? '') !== '' ? (float)$_POST['area_sqm'] : null,
-            ($_POST['rooms'] ?? '') !== '' ? (int)$_POST['rooms'] : null,
-            ($_POST['bathrooms'] ?? '') !== '' ? (int)$_POST['bathrooms'] : null,
-            ($_POST['floor_no'] ?? '') !== '' ? (int)$_POST['floor_no'] : null,
-            (string)($_POST['finishing'] ?? 'unknown'),
-            !empty($_POST['has_elevator']) ? 1 : 0,
-            ($_POST['price_from'] ?? '') !== '' ? (float)$_POST['price_from'] : null,
-            trim((string)($_POST['description_ar'] ?? '')) ?: null,
-            trim((string)($_POST['features_ar'] ?? '')) ?: null,
-            $lat,
-            $lng,
-            trim((string)($_POST['address_text'] ?? '')) ?: null,
-        ]);
-        $unitId = (int)$pdo->lastInsertId();
-        if ($unitId > 0 && !empty($_FILES['photos'])) {
-            save_unit_uploads($unitId, $_FILES['photos'], true);
+    $action = (string)($_POST['action'] ?? '');
+
+    if ($action === 'delete_unit') {
+        $unitId = (int)($_POST['unit_id'] ?? 0);
+        if ($unitId > 0) {
+            $pdo->prepare('UPDATE units SET is_active=0 WHERE id=?')->execute([$unitId]);
+            flash('success', $lang === 'ar' ? 'تم مسح الوحدة.' : 'Unit deleted.');
         }
-        flash('success', $lang === 'ar' ? 'تمت إضافة الوحدة.' : 'Unit added.');
+        redirect('/admin/units.php');
     }
-    redirect('/admin/units.php?area_id=' . $areaId);
+
+    if ($action === 'add_unit') {
+        $areaId = (int)($_POST['area_id'] ?? 0);
+        $nameAr = trim((string)($_POST['name_ar'] ?? ''));
+        if ($areaId <= 0 || $nameAr === '') {
+            flash('error', $lang === 'ar' ? 'اختر المنطقة واكتب اسم الوحدة.' : 'Choose an area and type the unit name.');
+        } else {
+            [$lat, $lng] = parse_lat_lng_from_post();
+            $stmt = $pdo->prepare("INSERT INTO units (area_id, owner_user_id, name_ar, name_en, is_active, sort_order, unit_type, area_sqm, rooms, bathrooms, floor_no, finishing, has_elevator, price_from, description_ar, features_ar, lat, lng, address_text) VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([
+                $areaId,
+                (int)auth_user()['id'],
+                $nameAr,
+                trim((string)($_POST['name_en'] ?? '')) ?: null,
+                trim((string)($_POST['unit_type'] ?? '')) ?: null,
+                ($_POST['area_sqm'] ?? '') !== '' ? (float)$_POST['area_sqm'] : null,
+                ($_POST['rooms'] ?? '') !== '' ? (int)$_POST['rooms'] : null,
+                ($_POST['bathrooms'] ?? '') !== '' ? (int)$_POST['bathrooms'] : null,
+                ($_POST['floor_no'] ?? '') !== '' ? (int)$_POST['floor_no'] : null,
+                (string)($_POST['finishing'] ?? 'unknown'),
+                !empty($_POST['has_elevator']) ? 1 : 0,
+                ($_POST['price_from'] ?? '') !== '' ? (float)$_POST['price_from'] : null,
+                trim((string)($_POST['description_ar'] ?? '')) ?: null,
+                trim((string)($_POST['features_ar'] ?? '')) ?: null,
+                $lat,
+                $lng,
+                trim((string)($_POST['address_text'] ?? '')) ?: null,
+            ]);
+            $unitId = (int)$pdo->lastInsertId();
+            if ($unitId > 0 && !empty($_FILES['photos'])) {
+                save_unit_uploads($unitId, $_FILES['photos'], true);
+            }
+            flash('success', $lang === 'ar' ? 'تمت إضافة الوحدة.' : 'Unit added.');
+        }
+        redirect('/admin/units.php?area_id=' . $areaId);
+    }
 }
 
 $areaFilter = (int)($_GET['area_id'] ?? 0);
@@ -78,14 +91,13 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel-main">
 <h1><?= e(t('admin_units')) ?></h1>
 <p class="muted"><?= e(t('units_sub')) ?></p>
-<p class="alert" style="background:rgba(18,57,40,.06);border:1px solid var(--line);padding:12px 14px;border-radius:8px;margin:0 0 14px">
+<p class="muted" style="margin:0 0 14px">
   <?= e($lang === 'ar'
-    ? 'الوحدة وحدها مخزون داخلي — عشان تظهر للزائر على الموقع لازم تنشرها كإعلان (زر «انشر كإعلان»).'
-    : 'A unit alone is internal inventory — publish it as a listing («Publish listing») to show it on the public site.') ?>
+    ? 'الوحدات مخزون داخلي مستقل. الإعلان المدفوع اختياري — مش شرط كل وحدة تبقى إعلان.'
+    : 'Units are independent inventory. A paid listing is optional — not every unit needs to be an ad.') ?>
 </p>
 <p style="display:flex;gap:10px;flex-wrap:wrap">
-  <a class="btn btn-lg" href="<?= e(url('/dashboard/add-flow.php?goal=listing&return=admin_listings&reset=1')) ?>">+ <?= e($lang === 'ar' ? 'إضافة وحدة ونشر إعلان' : 'Add unit & publish listing') ?></a>
-  <a class="btn btn-outline btn-lg" href="<?= e(url('/dashboard/add-flow.php?goal=unit&return=admin_units&reset=1')) ?>">+ <?= e(t('add_unit')) ?></a>
+  <a class="btn btn-lg" href="<?= e(url('/dashboard/add-flow.php?goal=unit&return=admin_units&reset=1')) ?>">+ <?= e(t('add_unit')) ?></a>
 </p>
 
 <?php if (!$units): ?>
@@ -122,11 +134,19 @@ require __DIR__ . '/../includes/header.php';
 <td><?= e(finishing_label($u['finishing'])) ?></td>
 <td><?= $u['price_from'] !== null ? e(format_price((float)$u['price_from'])) : '—' ?></td>
 <td><?= (!empty($u['lat']) && !empty($u['lng'])) ? ($lang === 'ar' ? 'محدد' : 'Set') : '—' ?></td>
-<td>
-  <?php if ($published): ?>
-    <span class="muted"><?= e($lang === 'ar' ? 'منشور' : 'Listed') ?></span>
+<td style="white-space:nowrap">
+  <a class="btn btn-outline btn-sm" href="<?= e(url('/admin/unit.php?id=' . (int)$u['id'])) ?>"><?= e($lang === 'ar' ? 'عرض' : 'View') ?></a>
+  <a class="btn btn-outline btn-sm" href="<?= e(url('/admin/unit.php?id=' . (int)$u['id'] . '&edit=1')) ?>"><?= e($lang === 'ar' ? 'تعديل' : 'Edit') ?></a>
+  <form method="post" style="display:inline" onsubmit="return confirm('<?= e($lang === 'ar' ? 'مسح هذه الوحدة؟' : 'Delete this unit?') ?>')">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="delete_unit">
+    <input type="hidden" name="unit_id" value="<?= (int)$u['id'] ?>">
+    <button class="btn btn-outline btn-sm" type="submit"><?= e($lang === 'ar' ? 'مسح' : 'Delete') ?></button>
+  </form>
+  <?php if (!$published): ?>
+    <a class="btn btn-primary btn-sm" href="<?= e(url('/dashboard/add-flow.php?goal=listing&return=admin_listings&reset=1&unit_id=' . (int)$u['id'])) ?>"><?= e($lang === 'ar' ? 'إعلان مدفوع' : 'Paid ad') ?></a>
   <?php else: ?>
-    <a class="btn btn-primary btn-sm" href="<?= e(url('/dashboard/add-flow.php?goal=listing&return=admin_listings&reset=1&unit_id=' . (int)$u['id'])) ?>"><?= e($lang === 'ar' ? 'انشر كإعلان' : 'Publish listing') ?></a>
+    <span class="muted" style="margin-inline-start:4px"><?= e($lang === 'ar' ? 'عليه إعلان' : 'Listed') ?></span>
   <?php endif; ?>
 </td>
 </tr>
